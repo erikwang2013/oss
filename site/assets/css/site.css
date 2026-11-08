@@ -25,8 +25,8 @@
   --radius-sm: 12px;
   --font-sans: system-ui, -apple-system, "Noto Sans SC", "Source Han Sans SC",
     "WenQuanYi Micro Hei", sans-serif;
-  --font-mono: "SFMono-Regular", "Cascadia Code", "Liberation Mono", Consolas,
-    monospace;
+  --font-mono: ui-monospace, "Cascadia Code", "Liberation Mono",
+    "DejaVu Sans Mono", monospace;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -71,6 +71,8 @@ body {
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Long hashes/URLs must wrap, or they widen the mobile viewport. */
+  overflow-wrap: anywhere;
 }
 
 img,

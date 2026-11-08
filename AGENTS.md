@@ -14,11 +14,10 @@ M1–M9 已完成，最新发布 **v1.32.4（2026-11-07）**；M5 安全与锁�
 - `README.md` —— 运行 / 运维 / 验收 / 已知边界（对外口径的主入口）
 - `docs/crate-upgrade-checklist.md` —— `aetherupload-rust` 跨版本升级 checklist（高风险依赖变更）
 
-## 结构（五个 crate，单向依赖）
+## 结构（三个 crate，单向依赖）
 
 `crates/xl-store`（存储内核，不依赖任何框架：xl.meta 编解码 / EC 8+4 / quorum / 版本链 /
-加密与锁 / 密钥库）→ `crates/xl-s3`（s3s 的 S3 trait 实现）与 `crates/xl-client`（mesh 的
-tonic 实现，`crates/xl-proto` 为节点间 gRPC 协议）→ `crates/oss-server`（e-cat 应用 +
+加密与锁 / 密钥库）→ `crates/xl-s3`（s3s 的 S3 trait 实现）→ `crates/oss-server`（e-cat 应用 +
 控制台 API + aetherupload 接线）。
 
 ## 构建与测试
@@ -28,8 +27,8 @@ cargo check --workspace
 cargo test --workspace
 ```
 
-收敛口径「七闸」（提交前）：`cargo test -p xl-store --lib` · `-p xl-store --test kill9` ·
-`-p oss-server` · `-p xl-s3` · `-p xl-client -p xl-proto` · `cargo clippy --workspace
+收敛口径「六闸」（提交前）：`cargo test -p xl-store --lib` · `-p xl-store --test kill9` ·
+`-p oss-server` · `-p xl-s3` · `cargo clippy --workspace
 --all-targets -- -D warnings` · `cargo fmt --all --check`。
 
 ## 注意

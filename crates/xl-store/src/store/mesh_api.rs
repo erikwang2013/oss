@@ -1,5 +1,5 @@
-//! 服务端 mesh 面（M3 Task 3 骨架）：**pub 入口**——in-process 实现与 xl-client 的
-//! tonic handler 共用这一层。可见性约定：外部（xl-client）只能经 `Store::mesh_*`；
+//! 服务端 mesh 面（M3 Task 3 骨架）：**pub 入口**——in-process 实现与传输层的
+//! handler 共用这一层。可见性约定：外部传输实现只能经 `Store::mesh_*`；
 //! 其余内部件（stage_payload / write_meta_on / object_dir）保持 `pub(in crate::store)`。
 //!
 //! 语义学分工（与 mesh.rs 头注一致）：**一个节点收到的请求只操作它自己的本地槽**；

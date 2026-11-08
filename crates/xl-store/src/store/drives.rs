@@ -119,7 +119,7 @@ impl ClusterTopology {
     }
 
     /// `check_per_node_parity`：多节点拓扑须逐节点 `drive_count ≤ parity`（防丢节点不可重建）；
-    /// **单节点拓扑豁免**（slice 5 规则把合法单节点集群一刀切拒了——xl-client 往返测试自切片 5
+    /// **单节点拓扑豁免**（slice 5 规则把合法单节点集群一刀切拒了——mesh 往返测试自切片 5
     /// 起静默红：单节点丢节点 = 全丢，与单机多盘同语义，无「节点级」可保护项）；
     /// flat 命名空间拓扑（不承载放置）同样不适用。build 为唯一入口（new/flat/显式槽表共用）。
     ///
@@ -600,7 +600,7 @@ impl ClusterSets {
     }
 }
 
-/// 集群运行面：静态拓扑 + 节点间传输（trait 见 [`crate::mesh`]；tonic 实现由 xl-client 注入）。
+/// 集群运行面：静态拓扑 + 节点间传输（trait 见 [`crate::mesh`]；传输实现由装配层注入）。
 pub struct ClusterConfig {
     pub sets: ClusterSets,
     pub transport: Arc<dyn MeshTransport>,

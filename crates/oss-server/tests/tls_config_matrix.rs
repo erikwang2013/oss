@@ -48,7 +48,6 @@ fn certs_load_and_all_client_backends_build() {
     let tls = Tls::load(&cfg).unwrap();
     assert!(tls.peer_tls());
     assert!(tls.ecat_server().is_some());
-    assert!(tls.tonic_server().is_some());
     assert!(tls.rustls_client_config().is_ok());
     assert!(tls.reqwest_client().is_ok());
     assert!(tls.kafka_config().is_ok());
@@ -62,7 +61,6 @@ fn plaintext_mode_rejects_https_peer_addresses() {
     assert!(!tls.peer_tls());
     // 明文默认不变：不生成任何监听器 TLS 配置。
     assert!(tls.ecat_server().is_none());
-    assert!(tls.tonic_server().is_none());
     assert!(tls.rustls_client_config().is_ok());
     assert!(tls.peer_url("https://h:1").is_err());
     assert_eq!(tls.peer_url("h:1").unwrap(), "http://h:1");

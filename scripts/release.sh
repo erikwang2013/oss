@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT"
 
-CRATES=(oss-server xl-client xl-proto xl-s3 xl-store)
+CRATES=(oss-server xl-s3 xl-store)
 SITE_PAGES=(site/index.html site/install.html site/usage.html site/api.html site/changelog.html)
 SOCIAL_SVG=(site/assets/img/social-preview.svg docs/assets/social-preview.svg)
 
@@ -51,7 +51,7 @@ verify_manifests() { # version
 		got=$(pkg_version "$f")
 		[[ $got == "$v" ]] || die "$f: version '$got' != $v"
 	done
-	[[ $n -eq 5 ]] || die "expected 5 crate manifests, found $n"
+	[[ $n -eq 3 ]] || die "expected 3 crate manifests, found $n"
 	for f in web/package.json web/package-lock.json; do
 		got=$(first_json_version "$f")
 		[[ $got == "$v" ]] || die "$f: version '$got' != $v"

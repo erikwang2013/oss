@@ -1,6 +1,6 @@
 //! M3 MPU 会话粘性（2 节点 in-process mesh）：属主发现 / 转发 / 失败封口 /
-//! 本地兼容。传输层用 `tests::Cluster` 的 InProcessMesh（真网络流式路径见 xl-client
-//! 的 tonic 往返测试）；此处验证 Store 层语义，不重跑网络。
+//! 本地兼容。传输层用 `tests::Cluster` 的 InProcessMesh；此处验证 Store 层语义，
+//! 不重跑网络。
 
 use super::*;
 

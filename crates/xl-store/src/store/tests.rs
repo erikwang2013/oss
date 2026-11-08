@@ -2894,7 +2894,7 @@ async fn meta_roundtrips_checksum_record() {
 //    后人把配置调成 3×2/4×4 会把算术静默搞坏（4×4 + 硬编码 8+4 尤其坑：`shard % 16`
 //    只落槽 0..11，第 4 节点零分片、容错反更差——见 drives.rs 的否决反例测试）。
 
-/// in-process 传输：直调对端 `Store::mesh_*`（测试专用；真网络走 xl-client 的 tonic 实现）。
+/// in-process 传输：直调对端 `Store::mesh_*`（测试专用；生产装配注入其他 `MeshTransport`）。
 pub struct InProcessMesh {
     peers: std::sync::Mutex<std::collections::HashMap<String, std::sync::Weak<Store>>>,
     down: std::sync::Mutex<std::collections::HashSet<String>>,

@@ -19,8 +19,8 @@
   <!-- 状态行 -->
   <rect x="60" y="120" width="250" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
   <text x="185" y="148" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">暂存（staged）</text>
-  <text x="185" y="172" font-size="10" fill="#475569" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">.oss.sys/tmp/&lt;uuid&gt;/</text>
-  <text x="185" y="188" font-size="10" fill="#475569" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">{part.N.&lt;shard&gt;, 候选 xl.meta}</text>
+  <text x="185" y="172" font-size="10" fill="#475569" text-anchor="middle" font-family="ui-monospace, 'Cascadia Code', 'Liberation Mono', monospace">.oss.sys/tmp/&lt;uuid&gt;/</text>
+  <text x="185" y="188" font-size="10" fill="#475569" text-anchor="middle" font-family="ui-monospace, 'Cascadia Code', 'Liberation Mono', monospace">{part.N.&lt;shard&gt;, 候选 xl.meta}</text>
   <text x="185" y="212" font-size="10.5" fill="#64748b" text-anchor="middle">协议 ①② ｜ 读路径不可见</text>
 
   <line x1="310" y1="175" x2="386" y2="175" stroke="#94a3b8" marker-end="url(#a)"/>
@@ -28,8 +28,8 @@
 
   <rect x="390" y="120" width="250" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
   <text x="515" y="148" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">数据就位</text>
-  <text x="515" y="172" font-size="10" fill="#475569" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">buckets/&lt;桶&gt;/&lt;对象&gt;/&lt;uuid&gt;/</text>
-  <text x="515" y="188" font-size="10" fill="#475569" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">{part.N.&lt;shard&gt;}</text>
+  <text x="515" y="172" font-size="10" fill="#475569" text-anchor="middle" font-family="ui-monospace, 'Cascadia Code', 'Liberation Mono', monospace">buckets/&lt;桶&gt;/&lt;对象&gt;/&lt;uuid&gt;/</text>
+  <text x="515" y="188" font-size="10" fill="#475569" text-anchor="middle" font-family="ui-monospace, 'Cascadia Code', 'Liberation Mono', monospace">{part.N.&lt;shard&gt;}</text>
   <text x="515" y="212" font-size="10.5" fill="#64748b" text-anchor="middle">无 meta 引用，仍不可见</text>
 
   <line x1="640" y1="175" x2="696" y2="175" stroke="#94a3b8" marker-end="url(#a)"/>

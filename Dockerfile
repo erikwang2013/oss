@@ -1,5 +1,5 @@
 # oss-server 镜像（多阶段：Rust workspace 构建 → 精简运行层）。
-# 构建需要 protoc（tonic-build 生成 xl-proto）；sqlx/reed-solomon 的 C 依赖用镜像自带 cc。
+# 构建需要 protoc（ecat-protos 的 tonic-build 生成 gRPC 类型）；reed-solomon 的 C 依赖用镜像自带 cc。
 FROM rust:1-slim-bookworm AS build
 RUN apt-get update \
     && apt-get install -y --no-install-recommends protobuf-compiler pkg-config \

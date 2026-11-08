@@ -1,8 +1,7 @@
 //! 节点间传输面（M3）：**xl-store 只认这个 trait，不依赖任何 RPC 框架**。
 //!
-//! 分层裁决：trait 与 DTO 定义在这里（纯 async trait + 数据），tonic 实现放 xl-client
-//! （`impl MeshTransport for TonicMesh`），oss-server 装配注入。测试用 in-process 实现
-//! （对端 `Store::mesh_*` 直连）——多节点语义无需真网络即可覆盖。
+//! 分层裁决：trait 与 DTO 定义在这里（纯 async trait + 数据），具体传输由装配层注入；
+//! 测试用 in-process 实现（对端 `Store::mesh_*` 直连）——多节点语义无需真网络即可覆盖。
 //!
 //! 语义学分工（服务端 handler 侧）：一个节点收到的请求只操作**它自己的本地槽**；
 //! 扇出永远由「协调者」（收到客户端请求的节点）做。
@@ -324,8 +323,8 @@ pub struct ControlRow {
     pub session_policy: Option<String>,
 }
 
-/// 控制面后端（Task 9）：服务端**本地**查询执行器。oss-server 注入 sqlx 实现
-/// （复用 xl-s3 的 Acl，判权 SQL 唯一事实源）；in-process / xl-client 的服务端
+/// 控制面后端（Task 9）：服务端**本地**查询执行器。oss-server 注入实现
+/// （复用 xl-s3 的 Acl，判权 SQL 唯一事实源）；各传输实现的服务端
 /// handler 统一经 `Store::mesh_control_query` 调它。**只查本节点 DB，不扇出**。
 #[async_trait::async_trait]
 pub trait ControlBackend: Send + Sync + std::fmt::Debug {

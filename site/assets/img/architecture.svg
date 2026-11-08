@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 800" width="960" height="800"
      font-family="system-ui, -apple-system, 'Noto Sans SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei', sans-serif">
   <title>OSS 系统架构</title>
-  <desc>五个 crate 的单向依赖：oss-server（ecat + axum）→ xl-s3 / xl-client → xl-store（xl-client → xl-proto，节点间 mesh），以及客户端与存储介质。现状：多盘 EC 8+4、集群 mesh、版本控制、DARE 式加密与对象锁、事件/Select/桶复制数据流（M1–M6）、多站点异步复制（M7）、M8 控制面（访问点与 OLAP/作业与 Batch/Inventory/存储分层与 Restore/控制台页面）、M9 Raft 同步强一致与 Level B 滚动升级、TLS/SASL 全链路、AP 别名/SourceIp、Inventory Parquet/Hive、tier local/远端 GC、生命周期完整 Filter、账户 MVP、DP-0 数据面握手。2026-11-03：控制面去数据库化 Phase 0/1——.oss.sys 系统命名空间、控制对象 CAS/单调 fencing、持久化锁 token，以及 ControlStore/ControlTxn 缝（vpc_endpoints 读写/快照迁移，SQLite 仍为默认后端）。</desc>
+  <desc>三个 crate 的单向依赖：oss-server（ecat + axum）→ xl-s3 → xl-store，以及客户端与存储介质。现状：多盘 EC 8+4、版本控制、DARE 式加密与对象锁、事件/Select/桶复制数据流（M1–M6）、多站点异步复制（M7）、M8 控制面（访问点与 OLAP/作业与 Batch/Inventory/存储分层与 Restore/控制台页面）、M9 Raft 同步强一致与 Level B 滚动升级、TLS/SASL 全链路、AP 别名/SourceIp、Inventory Parquet/Hive、tier local/远端 GC、生命周期完整 Filter、账户 MVP、DP-0 数据面握手。</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
@@ -11,7 +11,7 @@
   <rect x="1" y="1" width="958" height="798" rx="14" fill="#ffffff" stroke="#e5e7eb"/>
 
   <text x="40" y="46" font-size="20" font-weight="700" fill="#0f172a">OSS · 系统架构</text>
-  <text x="40" y="70" font-size="11.5" fill="#64748b">Rust 2024 · 五 crate · EC 8+4 · 版本/加密/锁 · 事件/Select/复制 · 多站点 · Batch/Inventory · 分层 · Raft · 流式 GET · 日志格式 · AP mTLS/AWS · 只读排空 · feature 8 · TLS/SASL</text>
+  <text x="40" y="70" font-size="11.5" fill="#64748b">Rust 2024 · 三 crate · EC 8+4 · 版本/加密/锁 · 事件/Select/复制 · 多站点 · Batch/Inventory · 分层 · Raft · 流式 GET · 日志格式 · AP mTLS/AWS · 只读排空 · feature 8 · TLS/SASL</text>
 
   <!-- 客户端 -->
   <rect x="690" y="94" width="250" height="56" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>
@@ -48,7 +48,7 @@
   <text x="361" y="262" font-size="13" font-weight="600" fill="#0f172a">/aetherupload/*　分块上传</text>
   <text x="361" y="286" font-size="11" fill="#64748b">cookie→Bearer 垫片 + JwtLayer</text>
   <text x="361" y="312" font-size="10.5" fill="#374151">preprocess · uploading · display · download</text>
-  <text x="361" y="334" font-size="11" fill="#374151">秒传索引（SQLite instant_index）</text>
+  <text x="361" y="334" font-size="11" fill="#374151">秒传索引（对象控制根 instant_index）</text>
   <text x="361" y="356" font-size="11" fill="#374151">完成事件 → IngestSink 原生 ingest</text>
   <text x="361" y="382" font-size="10.5" fill="#b45309">内部摄取明文（不带 SSE · M5 记档）</text>
   <text x="361" y="404" font-size="11" fill="#374151">上传落桶按 [[groups]] 分组映射</text>
@@ -82,7 +82,7 @@
   <text x="60" y="584" font-size="13" font-weight="600" fill="#166534">xl-store · 存储内核（不依赖任何框架）</text>
   <text x="60" y="606" font-size="11" fill="#374151">提交协议：tmp → 各盘 rename 数据就位 → xl.meta 两阶段提交（quorum）← 提交点 · 布局校验（__XLDIR__ 展平）</text>
   <text x="60" y="626" font-size="11" fill="#374151">EC 8+4 编解码与多盘分发 · 版本链· 对象锁守卫（GOVERNANCE/COMPLIANCE/LegalHold） · 复制状态（M6） · .oss.sys 控制对象（CAS + fencing）</text>
-  <text x="60" y="646" font-size="11" fill="#374151">密钥库 kms.rs（主密钥 wrap DEK）· 块对齐加密 crypto.rs（先加密后 EC）· mesh quorum 读写（DP-0 wire 握手）· flock 跨进程锁</text>
+  <text x="60" y="646" font-size="11" fill="#374151">密钥库 kms.rs（主密钥 wrap DEK）· 块对齐加密 crypto.rs（先加密后 EC）· quorum 读写（DP-0 wire 握手）· flock 跨进程锁</text>
 
   <!-- KMS 侧块 -->
   <rect x="680" y="560" width="220" height="104" rx="10" fill="#fdf4ff" stroke="#f0abfc"/>
@@ -91,9 +91,9 @@
   <text x="790" y="626" font-size="10" fill="#a21caf" text-anchor="middle">SSE-KMS：多钥目录（加钥即轮换）</text>
   <text x="790" y="646" font-size="10" fill="#a21caf" text-anchor="middle">只包 DEK，不加密数据本体</text>
 
-  <!-- 控制面 → SQLite（虚线） -->
+  <!-- 控制面 → 对象控制根（虚线） -->
   <line x1="850" y1="530" x2="850" y2="682" stroke="#94a3b8" stroke-dasharray="5 4" marker-end="url(#a)"/>
-  <text x="843" y="676" font-size="10" fill="#94a3b8" text-anchor="end">控制面数据（SQL）</text>
+  <text x="843" y="676" font-size="10" fill="#94a3b8" text-anchor="end">控制面数据</text>
 
   <!-- 内核 → 存储 -->
   <line x1="205" y1="664" x2="205" y2="686" stroke="#94a3b8" marker-end="url(#a)"/>
@@ -102,9 +102,9 @@
   <!-- 存储层 -->
   <rect x="60" y="690" width="290" height="88" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
   <text x="76" y="712" font-size="12" font-weight="600" fill="#334155">data_dir 数据盘 ×N（多盘）</text>
-  <text x="76" y="728" font-size="10" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">&lt;盘&gt;/&lt;桶&gt;/&lt;展平键&gt;/xl.meta</text>
-  <text x="76" y="743" font-size="10" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">{&lt;uuid&gt;/part.N.&lt;shard&gt;}（密文分片）</text>
-  <text x="76" y="758" font-size="10" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">.oss.sys/{tmp, trash, locks} · tier 冷盘池</text>
+  <text x="76" y="728" font-size="10" fill="#475569" font-family="ui-monospace, 'Cascadia Code', 'Liberation Mono', monospace">&lt;盘&gt;/&lt;桶&gt;/&lt;展平键&gt;/xl.meta</text>
+  <text x="76" y="743" font-size="10" fill="#475569" font-family="ui-monospace, 'Cascadia Code', 'Liberation Mono', monospace">{&lt;uuid&gt;/part.N.&lt;shard&gt;}（密文分片）</text>
+  <text x="76" y="758" font-size="10" fill="#475569" font-family="ui-monospace, 'Cascadia Code', 'Liberation Mono', monospace">.oss.sys/{tmp, trash, locks} · tier 冷盘池</text>
 
   <rect x="365" y="690" width="270" height="88" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
   <text x="381" y="712" font-size="12" font-weight="600" fill="#334155">staging_dir 暂存盘</text>
@@ -113,10 +113,10 @@
   <text x="381" y="762" font-size="10" fill="#94a3b8">成品经 IngestSink 流式进内核</text>
 
   <rect x="660" y="690" width="240" height="88" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
-  <text x="676" y="712" font-size="12" font-weight="600" fill="#334155">SQLite（控制面）</text>
-  <text x="676" y="730" font-size="10" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">users · access_keys · buckets · audit</text>
-  <text x="676" y="746" font-size="10" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">策略/生命周期 · jobs · AP/OLAP</text>
-  <text x="676" y="762" font-size="10" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">inventory · tier · uploads · 复制</text>
+  <text x="676" y="712" font-size="12" font-weight="600" fill="#334155">对象控制根（控制面）</text>
+  <text x="676" y="730" font-size="10" fill="#475569" font-family="ui-monospace, 'Cascadia Code', 'Liberation Mono', monospace">.oss.sys/control · root CAS + fencing</text>
+  <text x="676" y="746" font-size="10" fill="#475569" font-family="ui-monospace, 'Cascadia Code', 'Liberation Mono', monospace">users · keys · buckets · audit · 策略/生命周期</text>
+  <text x="676" y="762" font-size="10" fill="#475569" font-family="ui-monospace, 'Cascadia Code', 'Liberation Mono', monospace">jobs · AP/OLAP · inventory · tier · uploads</text>
 
   <text x="930" y="788" font-size="10" fill="#94a3b8" text-anchor="end">© erik.xyz</text>
 </svg>

@@ -199,7 +199,7 @@ aws --endpoint-url $E s3api get-object-retention \
   }]
 }</code></pre>
           </div>
-          <p>配置后可用无签名请求读取：<code>curl $E/photos/cover.jpg -o cover.jpg</code>。传输层加密（监听器、Raft/mesh、site/repl/tier、Kafka）见 <a href="install.html#tls">安装页的 TLS 章节</a>。</p>
+          <p>配置后可用无签名请求读取：<code>curl $E/photos/cover.jpg -o cover.jpg</code>。传输层加密（监听器、Raft、site/repl/tier、Kafka）见 <a href="install.html#tls">安装页的 TLS 章节</a>。</p>
 
           <h2 id="dataflow">事件与复制</h2>
           <p>事件通知通过 <code>oss.toml</code> 配置 Kafka 目标，桶上再写通知配置。S3 Select 走事件与查询路径，桶复制与多站点复制负责把版本送到另一个位置。</p>
@@ -243,7 +243,7 @@ aws --endpoint-url $E s3api get-object-retention \
           <ul>
             <li>回滚只在激活前可行（停集群、换回旧二进制、删除 <code>feature_level</code> 键后启动）；激活后必须换回支持该级别的二进制。</li>
             <li>成员 add/promote 会预检目标节点的 wire/feature 级别，混合版本时返回 409 并拒绝。</li>
-            <li>数据面自 v1.19.0 起为 DP-1 混版门控（NodeHealth wire/epoch/hash；ListObjects V1 带 <code>x-oss-degraded: list-marker</code>、LMU 带 <code>mpu-union</code>，ListObjectVersions 与 MPU 转发对旧对端 fail-closed）；v1.20.0 起 mesh gRPC 入站支持 TLS 物料热轮换（新连接取新配置，旧连接保持旧物料），并已有同版本 3 节点与 v1.13.1 旧二进制的滚动 e2e 通过；生产升级仍需维护窗口。</li>
+            <li>数据面自 v1.19.0 起为 DP-1 混版门控（NodeHealth wire/epoch/hash；ListObjects V1 带 <code>x-oss-degraded: list-marker</code>、LMU 带 <code>mpu-union</code>，ListObjectVersions 与 MPU 转发对旧对端 fail-closed）；同版本 3 节点与 v1.13.1 旧二进制的滚动 e2e 已通过；生产升级仍需维护窗口。</li>
           </ul>
           <p><strong>v1.32.0 的 SQLite 移除不支持滚动升级。</strong>所有 Raft voter/witness 必须同版本一起停机和割接。冷备 <code>oss.db</code>/<code>raft.db</code>/数据盘后，用归档的 <a href="https://github.com/erikwang2013/oss/releases/download/v1.31.0/oss-server-v1.31.0-linux-x86_64"><code>oss-server-v1.31.0-linux-x86_64</code></a>（sha256 <code>fc2ea96fd0eb1777724da7b9ad07b4ad6520da7373bc9780099d8a211560b1ae</code>）逐节点执行 <code>control-migrate --from &lt;oss.db&gt; --state-dir &lt;data_dir&gt; --raft-db &lt;raft.db&gt; --dry-run</code> 再 <code>--apply</code>，校验报告后启动 v1.32 二进制并完成 auth/console/S3/site/snapshot 冒烟。首次新写入后无反向写入器；回滚只能在首次写入前恢复备份和旧二进制。完整步骤见 <a href="https://github.com/erikwang2013/oss/blob/main/docs/superpowers/runbooks/2026-11-05-object-control-cutover.md">割接 runbook</a>。</p>
 
@@ -276,7 +276,7 @@ oss-server cluster-shrink rollback --plan plan.json --yes # commit 前回滚</co
                 <tr><td>AP 跨账户 / SourceVpce</td><td>已支持账户根 principal、<code>aws:SourceVpce</code> 来源证明与静态端点 registry（注册断言，端点为 active 且归属账户匹配）；HTTP 信任链 E2E 已覆盖（重复/畸形头、非可信 peer、缺 ConnectInfo fail-closed）；v1.28 新增直连 <code>mtls</code> 证书指纹映射与 <code>aws-api</code> PrivateLink ENI→endpoint 解析（mock 验证），真实 AWS 账号端到端验收仍未执行</td></tr>
                 <tr><td>多租户账户 MVP</td><td>已支持（账户/成员/状态/桶数配额（Raft leader append 前/standalone 写锁内原子）；账户写已走 Raft；软字节配额仅告警；管理员 UI 已交付；硬字节/对象数配额已交付，默认跨节点为 30s/60s 有界陈旧；feature 9 提供 opt-in 严格账本，Raft 需全 peer level 9）</td></tr>
                 <tr><td>M7 未映射 REPLICA 对账</td><td>已支持（管理员列出/点名删除；默认 dry-run，绝不按内容匹配）</td></tr>
-                <tr><td>DP-1 数据面混版</td><td>已支持门控（NodeHealth wire/epoch/hash；V1 列表 <code>list-marker</code>、LMU <code>mpu-union</code> 降级；ListObjectVersions/MPU 转发 fail-closed）；DP-2 mesh 入站 TLS 热轮换已交付；滚动 e2e 已在同版本与 v1.13.1 旧二进制上通过</td></tr>
+                <tr><td>DP-1 数据面混版</td><td>已支持门控（NodeHealth wire/epoch/hash；V1 列表 <code>list-marker</code>、LMU <code>mpu-union</code> 降级；ListObjectVersions/MPU 转发 fail-closed）；滚动 e2e 已在同版本与 v1.13.1 旧二进制上通过</td></tr>
                 <tr><td>M3 缩容（shrink）</td><td><code>plan/apply/verify/commit/rollback</code> 已交付（离线、全节点 maintenance、显式 slot 目标；commit 写 topology v4 作回退防线）；4→3 真进程 loopback e2e 已交付；单机→集群仍为重新灌入</td></tr>
                 <tr><td>Level C / OSSCTL3</td><td>feature level 1..9；OSSCTL3 扩展区；feature 9 账本 <code>account_usage_ledger</code> 随 OSSCTL3 快照，level &lt;9 快照不会清空已有账本；生产 Ext 命令 registry 仍为空；v1.20.1 ↔ v1.21.1 控制面混版已验证（147/0/0）；v1.13.1 旧端不支持；v1.28 新增顶层 <code>read_only</code> 只读排空（旧节点仍需从 LB 摘除）；生产 Ext 命令与完整双向混写未交付</td></tr>
                 <tr><td>Raft 租户账户</td><td>账户/成员写路径已改走 Raft 命令（8 个 level-3 <code>ControlCommand</code>，按 username 自然键；OSSCTL3 快照含账户行）；canonicalization worker 已交付（standalone 单事务 + marker，Raft leader 复用既有命令）</td></tr>

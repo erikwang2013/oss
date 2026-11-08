@@ -2564,10 +2564,8 @@ dependencies = [
  "tokio-rustls",
  "tokio-util",
  "toml",
- "tonic",
  "tracing",
  "uuid",
- "xl-client",
  "xl-s3",
  "xl-store",
 ]
@@ -4234,7 +4232,6 @@ dependencies = [
  "percent-encoding",
  "pin-project",
  "prost",
- "rustls-native-certs",
  "rustls-pemfile",
  "socket2 0.5.10",
  "tokio",
@@ -5222,33 +5219,6 @@ dependencies = [
  "rusticata-macros",
  "thiserror 2.0.21",
  "time",
-]
-
-[[package]]
-name = "xl-client"
-version = "1.32.4"
-dependencies = [
- "async-trait",
- "bytes",
- "futures",
- "rustls",
- "tempfile",
- "tokio",
- "tokio-rustls",
- "tonic",
- "tracing",
- "uuid",
- "xl-proto",
- "xl-store",
-]
-
-[[package]]
-name = "xl-proto"
-version = "1.32.4"
-dependencies = [
- "prost",
- "tonic",
- "tonic-build",
 ]
 
 [[package]]

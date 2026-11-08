@@ -8,7 +8,7 @@
 
 **项目中文名：吞吞　英文名：oss　项目宠物：吞吞（TunTun）**——一只把对象块吞进桶里的小家伙。
 
-S3 兼容的自研分布式对象存储（MinIO 的等价实现）。支持多盘纠删码 8+4、跨节点 gRPC mesh、版本控制、生命周期、桶策略与审计、SSE 三模式与对象锁、STS 临时凭据、事件通知/Kafka、S3 Select、桶复制与多站点复制、访问点/Object Lambda、Batch/Inventory/tier、sync 桶与 3-voter Raft 控制面。`aws-cli`/`rclone` 的默认大文件路径（≥8 MiB 自动 multipart）与断点习惯直接可用，浏览器控制台可分块上传并管理。
+S3 兼容的自研分布式对象存储（MinIO 的等价实现）。支持多盘纠删码 8+4、版本控制、生命周期、桶策略与审计、SSE 三模式与对象锁、STS 临时凭据、事件通知/Kafka、S3 Select、桶复制与多站点复制、访问点/Object Lambda、Batch/Inventory/tier、sync 桶与 3-voter Raft 控制面。`aws-cli`/`rclone` 的默认大文件路径（≥8 MiB 自动 multipart）与断点习惯直接可用，浏览器控制台可分块上传并管理。
 
 **最新发布：v1.32.4（2026-11-07）。** v1.31 交付对象控制存储后端（opt-in）：27 张控制表的节点本地 COW B+tree、单根 CAS、盘级多数派 quorum，文件 Raft 日志/元数据/快照与 witness，站点复制 LWW apply/ship/配对走缝；10 万行快照导入 8.3s、导出 1.5s。**v1.32.0 移除 SQLite，对象控制根成为唯一后端**：根对象 `control/state/root` 的 CAS 是唯一提交点，节点与大值按内容寻址存于 `<data_dir>/.oss.sys/control/state/{node,blob}/`，节点本地运行态（uploads/审计/outbox/游标/用量缓存）在 `<data_dir>/.oss.sys/local/`，Raft 日志/元数据/快照在 `<raft.db_path>.d/`；`sqlx`/SQLite、`migrations/`、`[cluster]`/`[stretch]` 与 `database_url` 全部移除。升级是一次性单向割接：停全部节点，冷备 `oss.db`、`raft.db` 与数据盘，用归档在 GitHub Release v1.31.0 的 `oss-server-v1.31.0-linux-x86_64`（sha256 `fc2ea96fd0eb1777724da7b9ad07b4ad6520da7373bc9780099d8a211560b1ae`）执行 `oss-server control-migrate --from <oss.db> --state-dir <data_dir> --raft-db <raft.db> --dry-run|--apply`，校验报告后启动 v1.32 二进制；首次新写入后没有反向写入器，回滚只能恢复备份并丢弃割接后的写入（详见 `docs/superpowers/runbooks/2026-11-05-object-control-cutover.md`）。控制写 release build 实测（fsync on）：单写 p99 9.2ms、8 写线程中位 p99 12.7ms、吞吐约 1.4k 次/s（SATA SSD），达到单盘 ≤20ms / 多盘 ≤50ms 预算；本机高负载机械盘会出现 >20ms 的尾延迟尖峰，不宣称任意负载下 p99 达标。v1.32.0 的缺省配置仍选择已删除的 SQLite 后端，未写 `[server].control_backend` 的安装会在启动时 panic；v1.32.1 修复为对象控制根无条件装配，显式 `sqlite` 配置会以迁移指引拒绝启动。v1.32.2 通过 `vendor/` 补丁移除 protobuf 2.28、lru 0.7.8 与 unmaintained instant，`cargo audit` 退出 0（仅剩 rustls-pemfile unmaintained 警告）。v1.32.3 同主版本更新 ecat 7.3、jwt-rust 1.0.5 等依赖，web 更新 37 个 npm 包（audit 0），并删除不可达双后端代码与失效 cluster docker 示例；v1.32.4 将控制台镜像升级到 node 24/nginx 1.30，并把 MSRV 元数据修正为 1.96。无 API/数据格式变更。
 
@@ -16,7 +16,7 @@ S3 兼容的自研分布式对象存储（MinIO 的等价实现）。支持多�
 
 | 领域 | 能力 |
 |---|---|
-| 存储内核 | 多盘纠删码 8+4、跨节点 gRPC mesh、quorum 提交、`xl.meta` 版本链、小对象内联、多盘自愈、全对象 GET 流式直出、分片并行写、列举键缓存 |
+| 存储内核 | 多盘纠删码 8+4、quorum 提交、`xl.meta` 版本链、小对象内联、多盘自愈、全对象 GET 流式直出、分片并行写、列举键缓存 |
 | S3 API | 对象/桶/版本/标签、Multipart、partNumber、Range、Copy 指令、分块上传与断线续传 |
 | 生命周期 | 过期、非当前版本、转换规则，Storage Class、分层归档与 Restore |
 | 安全 | SSE-S3/KMS/C、密钥库、对象锁与保留期、STS、桶策略与审计（异步批量队列）、TLS/mTLS、子账户三档权限、Argon2id、账户软/硬字节与对象数配额 |
@@ -46,8 +46,6 @@ S3 兼容的自研分布式对象存储（MinIO 的等价实现）。支持多�
 |---|---|
 | `crates/xl-store` | 存储内核：盘布局与键校验（`__XLDIR__` 展平）、`xl.meta` 编解码（版本链 / 加密记录 / 锁记录 / 标签 / storage_class / tier）、提交协议、EC 编解码、多盘分发与 quorum、对象/桶锁与 flock、密钥库（`kms.rs`）与块对齐信封加密（`crypto.rs`） |
 | `crates/xl-s3` | s3s 的 `S3` trait 实现：DTO 翻译、错误映射、SigV4 认证（AK → SK 查对象控制根 `access_keys` 热视图）、SSE 与对象锁头解析/响应装配；含访问点路由（`ap.rs`）、Object Lambda（`olap.rs`）、Restore/生命周期（`restore.rs`/`lifecycle.rs`）、TierGc/删桶清理契约 |
-| `crates/xl-proto` | 节点间 gRPC 协议：`oss.proto` 消息与 service 定义（prost + tonic-build 全量生成） |
-| `crates/xl-client` | mesh 的 tonic 实现：`TonicMesh` 客户端（懒连接 / 超时 / token 拦截器 + traceparent 注入）与服务端 handler（令牌校验，只操作本节点本地槽） |
 | `crates/oss-server` | ecat + axum 组装：控制台 API（JWT）、aetherupload 接线、S3 fallback、运维 CLI；含作业引擎（`jobs.rs`）、Batch（`job_actions*.rs`）、访问点/OLAP（`access_points_api.rs`）、Inventory（`inventory*.rs`）、分层/恢复（`tier*.rs`）与对象控制根装配 |
 | `web` | 控制台前端：React 19 + antd + Vite，Playwright e2e；含访问点/作业/分层/清单/通知/审计/设置页面 |
 
