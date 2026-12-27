@@ -177,7 +177,7 @@ prepare_release() {
 			perl -0777 -pi -e 's/^version = "\Q$ENV{OLD}\E"$/version = "$ENV{NEW}"/m or die "version line not found: $ARGV\n"' "$f"
 	done
 	OLD="$OLD_VERSION" NEW="$VERSION" perl -0777 -pi -e '
-		my $n = s/^(xl-(?:store|s3) = \{ path = "[^"]+", version = ")\Q$ENV{OLD}\E("\})/$1$ENV{NEW}$2/mg;
+		my $n = s/^(xl-(?:store|s3) = \{ path = "[^"]+", version = ")\Q$ENV{OLD}\E("\s*\})/$1$ENV{NEW}$2/mg;
 		die "workspace dep version lines: expected 2, replaced $n in $ARGV\n" unless $n == 2;
 	' Cargo.toml
 	npm version "$VERSION" --no-git-tag-version --prefix web >/dev/null || die "npm version failed"
