@@ -62,15 +62,22 @@ export default function Keys() {
           columns={[
             // 不用 dataIndex：antd 对 string[] 记录取 dataIndex:0 会拿到首字符；无 dataIndex 时 render 第一参即整条记录
             { title: 'Access Key', render: (ak: string) => <Typography.Text code>{ak}</Typography.Text> },
-            { title: '说明', render: () => '启用/禁用与过期在 M5；M1 只有创建与使用' },
           ]}
         />
       </Card>
-      <Modal title="密钥已创建" open={!!fresh} footer={null} maskClosable={false} onCancel={close}>
+      <Modal
+        title="密钥已创建"
+        open={!!fresh}
+        closable={false}
+        keyboard={false}
+        maskClosable={false}
+        onCancel={close}
+        footer={<Button type="primary" onClick={close}>我已保存</Button>}
+      >
         {fresh && (
           <>
             <Alert type="warning" showIcon style={{ marginBottom: 12 }}
-              message="Secret Key 只显示这一次，请立即保存（M5 前它是明文存库的）。" />
+              message="Secret Key 只显示这一次，请立即保存。" />
             {/* copyable={{ text }} 显式给裸值：裸 copyable 会连「Access Key：」前缀一起复制 */}
             <Typography.Paragraph copyable={{ text: fresh.access_key }}>Access Key：{fresh.access_key}</Typography.Paragraph>
             <Typography.Paragraph copyable={{ text: fresh.secret_key }}>Secret Key：{fresh.secret_key}</Typography.Paragraph>
@@ -92,6 +99,7 @@ export default function Keys() {
           value={pw.old}
           onChange={(e) => setPw((s) => ({ ...s, old: e.target.value }))}
           placeholder="当前口令"
+          aria-label="当前口令"
           autoFocus
           style={{ marginBottom: 12 }}
         />
@@ -99,12 +107,14 @@ export default function Keys() {
           value={pw.new1}
           onChange={(e) => setPw((s) => ({ ...s, new1: e.target.value }))}
           placeholder="新口令（至少 8 位）"
+          aria-label="新口令"
           style={{ marginBottom: 12 }}
         />
         <Input.Password
           value={pw.new2}
           onChange={(e) => setPw((s) => ({ ...s, new2: e.target.value }))}
           placeholder="再次输入新口令"
+          aria-label="再次输入新口令"
         />
       </Modal>
     </>

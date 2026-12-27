@@ -175,7 +175,8 @@ impl UnitCipher {
 }
 
 /// SSE-C 客户端密钥（32B；只在请求内存里流转，**绝不落盘**）。校验值 = base64(MD5(key))——
-/// AWS 同款 `x-amz-server-side-encryption-customer-key-MD5`，meta 仅落该校验值。
+/// AWS 同款 `x-amz-server-side-encryption-customer-key-MD5`；meta 只落校验值与
+/// 客户端钥包裹的每对象 DEK（v1.33 及更早的存量记录无 wrapped DEK，客户钥直作 AEK）。
 #[derive(Clone, PartialEq, Eq)]
 pub struct SseCKey {
     key: [u8; KEY_LEN],
@@ -240,7 +241,8 @@ pub enum EncSpec {
     SseKms,
     /// SSE-KMS 显式 CMK：命名环的当前版本（key_id "cmk:<name>:k<n>"）。
     SseKmsCmk(String),
-    /// SSE-C：客户端钥直接作单元 AEK（无信封；key_id "sse-c"）。
+    /// SSE-C：每对象随机 DEK，由客户端钥包裹（key_id "sse-c"）；v1.33 及更早的
+    /// 存量记录是「客户钥直作 AEK」，读侧按空 wrapped_dek 兼容。
     SseC(SseCKey),
 }
 
@@ -390,17 +392,21 @@ impl UnitCtx {
     ) -> Result<(Self, EncryptionRecord)> {
         if let EncSpec::SseC(k) = spec {
             let seed = new_seed();
+            // 每对象随机 DEK，用客户端钥包裹：同一客户钥下不同对象的 AEK 不同，
+            // 避免 8B random seed 碰撞时跨对象 GCM nonce 复用。
+            let dek = kms::new_dek();
+            let wrapped = kms::wrap_with(k.key(), &dek)?;
             let rec = EncryptionRecord {
                 algorithm: ALGO.to_string(),
                 key_id: "sse-c".to_string(),
-                wrapped_dek_hex: String::new(),
+                wrapped_dek_hex: hex::encode(&wrapped),
                 nonce_seed_hex: hex::encode(seed),
                 sse_c_key_md5: Some(k.md5_b64().to_string()),
                 kms_key_id: None,
             };
             return Ok((
                 Self {
-                    cipher: UnitCipher::new(k.key(), "sse-c"),
+                    cipher: UnitCipher::new(&dek, "sse-c"),
                     seed,
                     key_id: "sse-c".to_string(),
                 },
@@ -466,8 +472,17 @@ impl UnitCtx {
                 }
                 None => return Err(Error::CorruptMeta("SSE-C 记录缺 sse_c_key_md5".into())),
             }
+            let dek = if rec.wrapped_dek_hex.is_empty() {
+                // v1.33 及更早的存量记录：客户端钥直接作单元 AEK
+                *k.key()
+            } else {
+                let wrapped = hex::decode(&rec.wrapped_dek_hex)
+                    .map_err(|e| Error::CorruptMeta(format!("SSE-C wrapped_dek 非 hex: {e}")))?;
+                crate::kms::unwrap_with(k.key(), &wrapped)
+                    .map_err(|e| Error::CorruptMeta(format!("SSE-C wrapped_dek 解包失败: {e}")))?
+            };
             return Ok(Self {
-                cipher: UnitCipher::new(k.key(), "sse-c"),
+                cipher: UnitCipher::new(&dek, "sse-c"),
                 seed,
                 key_id: "sse-c".to_string(),
             });

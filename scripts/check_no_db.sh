@@ -77,6 +77,7 @@ report "dependency sqlx/libsqlite3-sys/rusqlite" \
   "$(grep -nIE '\b(sqlx|libsqlite3-sys|rusqlite)\b' "${MANIFESTS[@]}" 2>/dev/null || true)"
 scan "sqlx references" '\bsqlx::|use sqlx\b|sqlx[[:space:]]*='
 scan "sqlite references" '\bsqlite::|Sqlite(Pool|Connection|ConnectOptions|JournalMode|Control)|libsqlite3|\brusqlite\b|sqlite_master|PRAGMA '
+scan "python sqlite3 references" '\bimport sqlite3\b|\bfrom sqlite3\b|sqlite3\.connect'
 scan "SQLite connection strings" "$DB_NAMES"
 scan "SqliteControl* symbols" 'SqliteControl[A-Za-z0-9_]*'
 scan "migrations/ references" 'migrations/'

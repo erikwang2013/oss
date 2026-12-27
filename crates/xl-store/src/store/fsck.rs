@@ -143,14 +143,25 @@ impl Store {
                     match self.read_meta(&b, &k).await {
                         Ok(Some(m)) => {
                             let bytes = m.encode()?;
+                            let mut wrote = false;
                             for drive in &self.cfg.drives {
                                 if !drives::drive_up(drive).await {
                                     continue;
                                 }
                                 self.write_meta_new_on(drive, &b, &k, &bytes).await?;
-                                let _ = self.commit_meta_on(drive, &b, &k, None).await?;
+                                match self.commit_meta_on(drive, &b, &k, None).await {
+                                    Ok(super::mesh_api::SlotCommit::Committed { .. }) => {
+                                        wrote = true
+                                    }
+                                    Ok(_) => {}
+                                    Err(e) => {
+                                        tracing::warn!(drive = %drive.display(), error = %e, "fsck：补建 meta 翻转失败")
+                                    }
+                                }
                             }
-                            r.repaired_meta_keys += 1;
+                            if wrote {
+                                r.repaired_meta_keys += 1;
+                            }
                         }
                         Ok(None) => {
                             tracing::warn!(bucket = %b, key = %k, "fsck：对端有的键 quorum 读却缺席（并发删除？）")
@@ -250,6 +261,13 @@ impl Store {
                 };
                 while let Some(sub) = subs.next_entry().await? {
                     if !sub.file_type().await?.is_dir() {
+                        continue;
+                    }
+                    // 进行中的 MPU 暂存区（含 mpu.meta）不是孤儿：repair 不得删掉在途上传
+                    if tokio::fs::try_exists(sub.path().join(super::mpu::MPU_META_FILE))
+                        .await
+                        .unwrap_or(false)
+                    {
                         continue;
                     }
                     let name = sub.file_name().to_string_lossy().into_owned();

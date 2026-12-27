@@ -82,6 +82,8 @@ export default function Events() {
   })
 
   const rows = draft && draft.bucket === effBucket ? draft.rows : toRows(data)
+  // 全量替换语义：服务端配置未成功加载前禁止编辑/保存，否则会把现有通知清空
+  const loaded = data !== undefined && !error
 
   const save = useMutation({
     mutationFn: (cfg: NotificationConfig) =>
@@ -109,6 +111,7 @@ export default function Events() {
   })
 
   const submit = () => {
+    if (!loaded) return
     for (const r of rows) {
       if (!r.target.trim()) {
         message.warning('每个目标的 ARN 都需要 target id')
@@ -155,7 +158,7 @@ export default function Events() {
               options={buckets.map((b) => ({ value: b.name, label: b.name }))}
             />
             <Button
-              disabled={!effBucket || isLoading}
+              disabled={!effBucket || !loaded}
               onClick={() =>
                 setDraft({
                   bucket: effBucket,
@@ -168,11 +171,11 @@ export default function Events() {
             >
               添加目标
             </Button>
-            <Button type="primary" loading={save.isPending} onClick={submit} disabled={!effBucket || isLoading}>
+            <Button type="primary" loading={save.isPending} onClick={submit} disabled={!effBucket || !loaded}>
               保存
             </Button>
             <Popconfirm title="清空该桶的全部通知配置？" onConfirm={() => clear.mutate()}>
-              <Button danger disabled={!effBucket || isLoading}>清空</Button>
+              <Button danger disabled={!effBucket || !loaded}>清空</Button>
             </Popconfirm>
           </>
         }

@@ -37,6 +37,9 @@ jobs:
       - name: test
         if: steps.detect.outputs.ready == 'true'
         run: cargo test --workspace --locked --no-fail-fast
+      - name: streaming memory-peak anchor（单独进程：VmHWM 必须独占）
+        if: steps.detect.outputs.ready == 'true'
+        run: cargo test -p xl-store --lib ec_streaming_memory_peak --locked -- --ignored --nocapture
       - name: 跳过提示
         if: steps.detect.outputs.ready != 'true'
         run: echo "Cargo.toml 尚未存在（规划阶段），跳过 Rust 检查"
@@ -67,7 +70,7 @@ jobs:
       - name: web 构建与单测
         if: steps.detect.outputs.ready == 'true'
         working-directory: web
-        run: npm ci && npm run build && npm test
+        run: npm ci && npm run lint && npm run typecheck:e2e && npm run build && npm test
       - name: 跳过提示
         if: steps.detect.outputs.ready != 'true'
         run: echo "web/package.json 尚未存在（M1b 未开工），跳过 web 检查"

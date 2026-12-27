@@ -262,7 +262,7 @@ function JobDrawer({ id, onClose }: { id: number; onClose: () => void }) {
   const qc = useQueryClient()
   const [offset, setOffset] = useState(0)
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['job', id, offset],
     queryFn: () => api<JobDetail>(`/api/v1/jobs/${id}?offset=${offset}&limit=${TASK_PAGE}`),
     refetchInterval: (q) => (isActiveState(q.state.data?.job.state) ? 2000 : false),
@@ -331,6 +331,14 @@ function JobDrawer({ id, onClose }: { id: number; onClose: () => void }) {
             </Descriptions.Item>
           )}
         </Descriptions>
+      )}
+      {error && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={`加载作业详情失败：${error.message}`}
+        />
       )}
       <Table
         rowKey="task_no"

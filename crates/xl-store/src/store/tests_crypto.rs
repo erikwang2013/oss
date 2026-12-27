@@ -114,7 +114,11 @@ async fn sse_c_roundtrip_range_inline_head_and_wrong_key() {
         .unwrap();
     let rec = info.encryption.as_ref().unwrap();
     assert_eq!(rec.key_id, "sse-c");
-    assert!(rec.wrapped_dek_hex.is_empty(), "SSE-C 无 wrapped");
+    assert_eq!(
+        rec.wrapped_dek_hex.len(),
+        120,
+        "SSE-C 每对象 DEK 由客户钥包裹"
+    );
     assert_eq!(rec.sse_c_key_md5.as_deref(), Some(key.md5_b64()));
 
     // 带钥整读 / Range ✓
@@ -1299,6 +1303,18 @@ async fn decode_rejects_bad_encryption_records() {
     assert_eq!(XlMeta::decode(&ok.encode().unwrap()).unwrap(), ok);
     let ok_c = mk(crypto::ALGO, "sse-c", "", &good_seed, Some(&good_md5));
     assert_eq!(XlMeta::decode(&ok_c.encode().unwrap()).unwrap(), ok_c);
+    // v1.33+：SSE-C 记录带每对象 DEK 的 wrapped（120hex）同样合法
+    let ok_c_wrapped = mk(
+        crypto::ALGO,
+        "sse-c",
+        &good_wrapped,
+        &good_seed,
+        Some(&good_md5),
+    );
+    assert_eq!(
+        XlMeta::decode(&ok_c_wrapped.encode().unwrap()).unwrap(),
+        ok_c_wrapped
+    );
     // 非法：算法 / wrapped 长度 / seed 长度 / key_id 控制字符 / 三态不一致（切片 3 收紧）
     for bad in [
         mk("AES256-GCM", "file", &good_wrapped, &good_seed, None),
@@ -1319,11 +1335,11 @@ async fn decode_rejects_bad_encryption_records() {
         mk(crypto::ALGO, "bad\nid", &good_wrapped, &good_seed, None),
         // file + 空 wrapped（切片 2 的「预留」形态已收编）
         mk(crypto::ALGO, "file", "", &good_seed, None),
-        // sse-c + 非空 wrapped
+        // sse-c + 非 120hex wrapped
         mk(
             crypto::ALGO,
             "sse-c",
-            &good_wrapped,
+            &hex::encode([0u8; 59]),
             &good_seed,
             Some(&good_md5),
         ),

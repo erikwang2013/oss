@@ -7,6 +7,8 @@ RUN apt-get update \
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
+# [patch.crates-io] 的本地路径补丁（见 vendor/README.md）——缺它 cargo 解析依赖即失败
+COPY vendor ./vendor
 # BuildKit 缓存挂载：registry 与 target 复用，迭代重编从「全量 ~10 分钟」降到分钟级；
 # 二进制在同一 RUN 内拷出挂载（挂载不跨层持久）
 RUN --mount=type=cache,target=/usr/local/cargo/registry \

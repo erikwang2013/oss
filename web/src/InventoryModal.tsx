@@ -140,7 +140,15 @@ export default function InventoryModal({ bucket, onClose }: { bucket: string; on
             render: (_: unknown, c: InventoryConfig) => (
               <Space size={8}>
                 <Button size="small" onClick={() => edit(c)}>编辑</Button>
-                <Button size="small" onClick={() => runNow.mutate(c.id)}>立即运行</Button>
+                <Popconfirm title={`立即运行清单 ${c.id}？`} onConfirm={() => runNow.mutate(c.id)}>
+                  <Button
+                    size="small"
+                    loading={runNow.isPending && runNow.variables === c.id}
+                    disabled={runNow.isPending}
+                  >
+                    立即运行
+                  </Button>
+                </Popconfirm>
                 <Popconfirm title={`删除配置 ${c.id}？`} onConfirm={() => remove.mutate(c.id)}>
                   <Button size="small" danger>删除</Button>
                 </Popconfirm>

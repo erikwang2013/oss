@@ -95,6 +95,24 @@ describe('useUpload', () => {
     expect(onFinished).toHaveBeenCalledWith({ savedPath: 'uploads/def.txt', instant: false })
   })
 
+  it('上传请求非 2xx 触发 onFailed 并还原 XHR 包装', () => {
+    const input = panelDom('uploads/x.txt')
+    stubAetherupload(() => {
+      const x = new XMLHttpRequest()
+      x.open('POST', '/aetherupload/preprocess')
+      Object.defineProperty(x, 'status', { get: () => 403 })
+      x.dispatchEvent(new Event('loadend'))
+    })
+    const onFinished = vi.fn()
+    const onFailed = vi.fn()
+    const { result } = renderHook(() => useUpload({ onFinished, onFailed }))
+
+    result.current.start(input, 'file')
+
+    expect(onFailed).toHaveBeenCalledTimes(1)
+    expect(onFinished).not.toHaveBeenCalled()
+  })
+
   it('window.aetherupload 缺失时报明确错误', () => {
     const { result } = renderHook(() => useUpload({}))
     expect(() => result.current.start(panelDom(''), 'file')).toThrow(/aetherupload-all\.js/)

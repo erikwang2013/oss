@@ -93,7 +93,16 @@ pub fn validate_key(key: &str) -> Result<()> {
 
 pub fn object_dir_name(key: &str) -> Result<String> {
     validate_key(key)?;
-    Ok(key.replace('/', SEP))
+    let name = key.replace('/', SEP);
+    // 单个路径分量上限 255 字节（NAME_MAX）；展平会放大长度（每个 '/' → 9 字节 SEP），
+    // 超限会落到 create_dir_all 的 ENAMETOOLONG（500）——在入口按 InvalidKey（400）拒绝。
+    if name.len() > 255 {
+        return Err(Error::InvalidKey(format!(
+            "{}: 展平后目录名超过 255 字节",
+            key.escape_debug()
+        )));
+    }
+    Ok(name)
 }
 
 /// 目录名 → 键。重建的键必须过同一套校验：桶目录里可能出现手工塞入或残留的杂物目录，
@@ -255,6 +264,16 @@ mod tests {
     fn key_len_limit_is_bytes() {
         assert!(validate_key(&"汉".repeat(341)).is_ok());
         assert!(validate_key(&"汉".repeat(342)).is_err()); // 341×3=1023B ≤1024，342×3=1026B >1024
+    }
+
+    #[test]
+    fn flattened_dir_name_respects_name_max() {
+        // 合法 key 但展平后超 255 字节：object_dir_name 必须拒绝（InvalidKey→400），
+        // 不能让它落到 create_dir_all 的 ENAMETOOLONG（500）。
+        assert!(object_dir_name(&"a".repeat(256)).is_err());
+        assert!(object_dir_name(&format!("{}/{}", "a".repeat(128), "b".repeat(128))).is_err());
+        assert!(object_dir_name(&"a".repeat(255)).is_ok());
+        assert!(object_dir_name(&format!("{}/{}", "a".repeat(120), "b".repeat(120))).is_ok());
     }
 
     #[test]

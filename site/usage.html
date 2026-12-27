@@ -162,7 +162,7 @@ aws --endpoint-url $E s3api get-object --bucket photos --key cover.jpg \
           </div>
 
           <h2 id="security">加密与对象锁</h2>
-          <p>oss 支持 SSE-S3 与 SSE-KMS 两种服务端加密模式，密钥库启用后访问密钥的 SK 也会加密落库。对象锁需要桶在创建时开启，开启后按保留策略阻止覆盖与删除。</p>
+          <p>oss 支持 SSE-S3、SSE-KMS 与 SSE-C 三种服务端加密模式（SSE-C 为每对象随机 DEK，由客户端密钥包裹后写入元数据，客户端密钥本身不落盘），密钥库启用后访问密钥的 SK 也会加密落库。对象锁需要桶在创建时开启，开启后按保留策略阻止覆盖与删除。</p>
           <div class="code-card">
             <div class="code-head"><span>security</span><button class="copy-btn" type="button" data-copy="#code-use-security">复制</button></div>
             <pre><code id="code-use-security"># 服务端加密上传
@@ -256,13 +256,7 @@ oss-server fsck             # 全盘巡检，报告落 .oss.sys/fsck/
 oss-server fsck --repair    # 最小修复：删孤儿 + 读时修
 oss-server heal             # fsck --repair + 桶目录补建
 oss-server scrub            # 深度巡检，逐块对偶校验
-oss-server rebalance --dry-run
-oss-server rebalance --apply
-oss-server cluster-shrink plan --to shrink.toml --json      # 只读规划
-oss-server cluster-shrink apply --plan plan.json --yes  # 离线拷贝
-oss-server cluster-shrink verify --plan plan.json       # 校验
-oss-server cluster-shrink commit --plan plan.json --yes # 写 topo v4
-oss-server cluster-shrink rollback --plan plan.json --yes # commit 前回滚</code></pre>
+# rebalance 与 cluster-shrink 已随 v1.32 移除 [cluster] 拓扑停用</code></pre>
           </div>
           <p>巡检与修复不要和在途上传、写入并跑。每节点各自执行，远端孤儿只由该节点自己回收。</p>
 
@@ -277,7 +271,7 @@ oss-server cluster-shrink rollback --plan plan.json --yes # commit 前回滚</co
                 <tr><td>多租户账户 MVP</td><td>已支持（账户/成员/状态/桶数配额（Raft leader append 前/standalone 写锁内原子）；账户写已走 Raft；软字节配额仅告警；管理员 UI 已交付；硬字节/对象数配额已交付，默认跨节点为 30s/60s 有界陈旧；feature 9 提供 opt-in 严格账本，Raft 需全 peer level 9）</td></tr>
                 <tr><td>M7 未映射 REPLICA 对账</td><td>已支持（管理员列出/点名删除；默认 dry-run，绝不按内容匹配）</td></tr>
                 <tr><td>DP-1 数据面混版</td><td>已支持门控（NodeHealth wire/epoch/hash；V1 列表 <code>list-marker</code>、LMU <code>mpu-union</code> 降级；ListObjectVersions/MPU 转发 fail-closed）；滚动 e2e 已在同版本与 v1.13.1 旧二进制上通过</td></tr>
-                <tr><td>M3 缩容（shrink）</td><td><code>plan/apply/verify/commit/rollback</code> 已交付（离线、全节点 maintenance、显式 slot 目标；commit 写 topology v4 作回退防线）；4→3 真进程 loopback e2e 已交付；单机→集群仍为重新灌入</td></tr>
+                <tr><td>M3 缩容（shrink）</td><td>已停用：v1.32 移除 <code>[cluster]</code> 拓扑后无法新出计划（v1.20–v1.31 的 plan/apply/verify/commit/rollback 仅作历史记录；单机→集群仍为重新灌入）</td></tr>
                 <tr><td>Level C / OSSCTL3</td><td>feature level 1..9；OSSCTL3 扩展区；feature 9 账本 <code>account_usage_ledger</code> 随 OSSCTL3 快照，level &lt;9 快照不会清空已有账本；生产 Ext 命令 registry 仍为空；v1.20.1 ↔ v1.21.1 控制面混版已验证（147/0/0）；v1.13.1 旧端不支持；v1.28 新增顶层 <code>read_only</code> 只读排空（旧节点仍需从 LB 摘除）；生产 Ext 命令与完整双向混写未交付</td></tr>
                 <tr><td>Raft 租户账户</td><td>账户/成员写路径已改走 Raft 命令（8 个 level-3 <code>ControlCommand</code>，按 username 自然键；OSSCTL3 快照含账户行）；canonicalization worker 已交付（standalone 单事务 + marker，Raft leader 复用既有命令）</td></tr>
                 <tr><td>账户配额</td><td>软字节配额：<code>GET /accounts/{id}/usage</code> + <code>PUT /accounts/{id}/soft-quota</code>（只告警）；硬字节/对象数默认：写入前本地预留、删除释放、30s 惰性/60s 采样聚合，对端不可达按已知下界拒绝（未知增量 fail-open）；<code>PUT /accounts/{id}/hard-quota</code> 在 standalone 与 Raft（feature level 8）均生效。opt-in 严格模式（feature 9）：<code>[quota].strict=true</code> 或 <code>OSS_ACCOUNT_QUOTA_STRICT=1</code>，Raft 需 <code>[raft].feature_level=9</code> 且全 peer 生效 9；Put/Complete/Copy 经 Raft 账本预留，删除/失败释放或校准，账本随 OSSCTL3 快照。严格模式保守：首次触达播种最旧 60s、未知长度写后校准可短暂超额、版本定向/SSE-C 删除不释放、预留后崩溃留账、命令非幂等且结果不明不重试；会多记/阻塞至人工对账</td></tr>
@@ -298,7 +292,7 @@ oss-server cluster-shrink rollback --plan plan.json --yes # commit 前回滚</co
               </tbody>
             </table>
           </div>
-          <p>已知限制：复制/tier 摄入已透传 <code>part_sizes</code>；签名内的多区间 Range 返回确定性 400 <code>InvalidArgument</code>；MPU 存量裸 UUID 仍粘原节点；tier 直读默认关闭且仅支持 Range；未映射 legacy 副本需管理员对账；AP 转发头只在 TLS 监听器 + 可信对端 CIDRS 下采信；AP <code>mtls</code>/<code>aws-api</code> 仅 mock 验收，真实 AWS PrivateLink 未做；JWT 登录限流与审计仍节点本地；CMK→legacy 在线/集群迁移未做；严格硬配额（feature 9）为 opt-in 且需全 peer level 9，账本会多记/阻塞至人工对账；DP-1 混版窗口的 ListObjects V1/LMU 可能重复或缺项（降级头标记），ListObjectVersions 与 MPU 转发对旧对端 fail-closed。完整清单见 README 与版本日志。</p>
+          <p>已知限制：对象键不超过 1024 字节，且展平后的目录名不超过 255 字节（超限返回 400 <code>InvalidArgument</code>）；复制/tier 摄入已透传 <code>part_sizes</code>；签名内的多区间 Range 返回确定性 400 <code>InvalidArgument</code>；MPU 存量裸 UUID 仍粘原节点；tier 直读默认关闭且仅支持 Range；未映射 legacy 副本需管理员对账；AP 转发头只在 TLS 监听器 + 可信对端 CIDRS 下采信；AP <code>mtls</code>/<code>aws-api</code> 仅 mock 验收，真实 AWS PrivateLink 未做；JWT 登录限流与审计仍节点本地；CMK→legacy 在线/集群迁移未做；严格硬配额（feature 9）为 opt-in 且需全 peer level 9，账本会多记/阻塞至人工对账；DP-1 混版窗口的 ListObjects V1/LMU 可能重复或缺项（降级头标记），ListObjectVersions 与 MPU 转发对旧对端 fail-closed；SSE-C 新记录（带 wrapped DEK）写入后无法回退 ≤v1.33 旧二进制。完整清单见 README 与版本日志。</p>
 
           <h2 id="more">继续阅读</h2>
           <ul>

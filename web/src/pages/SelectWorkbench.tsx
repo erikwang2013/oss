@@ -57,6 +57,7 @@ export default function SelectWorkbench() {
   const inFormat = Form.useWatch('in_format', form) as string | undefined
   const outFormat = Form.useWatch('out_format', form) as string | undefined
   const [err, setErr] = useState<string | null>(null)
+  const [result, setResult] = useState<SelectResult | null>(null)
 
   const run = useMutation({
     mutationFn: (body: Record<string, unknown>) =>
@@ -64,8 +65,14 @@ export default function SelectWorkbench() {
         method: 'POST',
         body: JSON.stringify(body),
       }),
-    onSuccess: () => setErr(null),
-    onError: (e: Error) => setErr(e.message),
+    onSuccess: (data) => {
+      setErr(null)
+      setResult(data)
+    },
+    onError: (e: Error) => {
+      setErr(e.message)
+      setResult(null) // 失败后不继续展示上一次的结果，避免误读为本次输出
+    },
   })
 
   const submit = async () => {
@@ -106,7 +113,7 @@ export default function SelectWorkbench() {
     run.mutate(body)
   }
 
-  const records = run.data?.records ?? []
+  const records = result?.records ?? []
   const rows: Row[] = records.map((r, i) => ({ __k: i, __row: r }))
 
   return (
@@ -229,13 +236,13 @@ export default function SelectWorkbench() {
         </Form>
       </Card>
 
-      {run.data && (
+      {result && (
         <>
           <Card style={{ marginBottom: 16 }}>
             <Space size={24} wrap>
-              <Typography.Text>扫描字节：{run.data.stats.bytes_scanned}</Typography.Text>
-              <Typography.Text>处理字节：{run.data.stats.bytes_processed}</Typography.Text>
-              <Typography.Text>返回字节：{run.data.stats.bytes_returned}</Typography.Text>
+              <Typography.Text>扫描字节：{result.stats.bytes_scanned}</Typography.Text>
+              <Typography.Text>处理字节：{result.stats.bytes_processed}</Typography.Text>
+              <Typography.Text>返回字节：{result.stats.bytes_returned}</Typography.Text>
               <Typography.Text>记录数：{records.length}</Typography.Text>
             </Space>
           </Card>

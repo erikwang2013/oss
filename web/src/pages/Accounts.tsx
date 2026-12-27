@@ -17,13 +17,13 @@ export default function Accounts() {
   const [usageFor, setUsageFor] = useState<AccountRow | null>(null)
 
   // GET /accounts 对成员返回其名下账户（不是 403），所以页面门禁必须显式判角色
-  const { data: me, isLoading: meLoading } = useQuery({
+  const { data: me, isLoading: meLoading, error: meError } = useQuery({
     queryKey: ['me'],
     queryFn: () => api<Me>('/api/v1/me'),
   })
   const isAdmin = me?.is_admin === true
   // 写后 invalidate 触发本查询重取：带 consistent=1，避免 follower 上刚写完读到旧列表
-  const { data: accounts = [], isLoading, error } = useQuery({
+  const { data: accounts = [], isLoading, error, refetch } = useQuery({
     queryKey: ['accounts'],
     queryFn: () => api<AccountRow[]>('/api/v1/accounts', {}, true),
     enabled: isAdmin,
@@ -65,6 +65,14 @@ export default function Accounts() {
   })
 
   if (meLoading) return <Card loading />
+  if (meError) {
+    return (
+      <>
+        <PageHeader title="账户" sub="多租户账户、成员与配额" />
+        <Alert type="error" showIcon message={`读取当前用户失败：${meError.message}`} />
+      </>
+    )
+  }
   if (!isAdmin) {
     return (
       <>
@@ -91,7 +99,19 @@ export default function Accounts() {
           </Button>
         }
       />
-      {error && <Alert type="error" showIcon message={error.message} style={{ marginBottom: 12 }} />}
+      {error && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={`加载账户列表失败：${error.message}`}
+          action={
+            <Button size="small" onClick={() => refetch()}>
+              重试
+            </Button>
+          }
+        />
+      )}
       <Card styles={{ body: { padding: 0 } }}>
         <Table<AccountRow>
           rowKey="id"
@@ -196,6 +216,7 @@ export default function Accounts() {
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="账户名（1-128 字符）"
+          aria-label="账户名"
           autoFocus
           onPressEnter={() => {
             if (!create.isPending && newName.trim()) create.mutate(newName.trim())
@@ -225,6 +246,7 @@ export default function Accounts() {
           value={renaming?.name ?? ''}
           onChange={(e) => setRenaming((s) => (s ? { ...s, name: e.target.value } : s))}
           placeholder="账户名（1-128 字符）"
+          aria-label="账户名"
           autoFocus
         />
       </Modal>

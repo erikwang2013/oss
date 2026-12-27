@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { App, Button, Card, Input, Modal, Popconfirm, Select, Space, Table, Tag, Typography } from 'antd'
+import { Alert, App, Button, Card, Input, Modal, Popconfirm, Select, Space, Table, Tag, Typography } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type BucketEncryption, type BucketInfo, type RaftStatus } from '../api'
 import InventoryModal from '../InventoryModal'
@@ -14,6 +14,8 @@ export default function Buckets() {
   const [newMode, setNewMode] = useState<'async' | 'sync'>('async')
   const [inventoryBucket, setInventoryBucket] = useState<string | null>(null)
   const [encryptionBucket, setEncryptionBucket] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
+  const [createdName, setCreatedName] = useState<string | null>(null)
 
   const { data: buckets = [], isLoading } = useQuery({
     queryKey: ['buckets'],
@@ -35,9 +37,19 @@ export default function Buckets() {
         method: 'POST',
         body: JSON.stringify({ name, replication_mode: mode }),
       }),
-    onSuccess: () => { message.success('已创建'); setCreating(false); invalidate() },
+    onSuccess: (_d, vars) => {
+      message.success('已创建')
+      setCreating(false)
+      setCreatedName(vars.name)
+      invalidate()
+    },
     onError: (e: Error) => message.error(e.message),
   })
+
+  // 新建后跳到包含新桶的那一页（桶按名称升序、每页 10 条；否则新桶落在后面几页看不到）
+  const PAGE_SIZE = 10
+  const focusIndex = createdName ? buckets.findIndex((b) => b.name === createdName) : -1
+  const currentPage = focusIndex >= 0 ? Math.floor(focusIndex / PAGE_SIZE) + 1 : page
 
   const remove = useMutation({
     mutationFn: (name: string) => api(`/api/v1/buckets/${encodeURIComponent(name)}`, { method: 'DELETE' }),
@@ -62,6 +74,16 @@ export default function Buckets() {
           rowKey="name"
           loading={isLoading}
           dataSource={buckets}
+          scroll={{ x: 'max-content' }}
+          pagination={{
+            current: currentPage,
+            pageSize: PAGE_SIZE,
+            showSizeChanger: false,
+            onChange: (p) => {
+              setPage(p)
+              setCreatedName(null)
+            },
+          }}
           columns={[
             {
               title: '桶名',
@@ -129,10 +151,12 @@ export default function Buckets() {
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder="3-63 字符，小写字母数字与 - ."
+            aria-label="桶名"
             autoFocus
           />
           <Select
             id="new-bucket-mode"
+            aria-label="复制模式"
             value={newMode}
             onChange={(v: 'async' | 'sync') => setNewMode(v)}
             style={{ width: '100%' }}
@@ -178,11 +202,13 @@ function EncryptionModal({ bucket, onClose }: { bucket: string; onClose: () => v
   // 未编辑时直接展示服务端值，避免 effect 回填
   const [draft, setDraft] = useState<string>()
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['bucket-encryption', bucket],
     queryFn: () =>
       api<BucketEncryption>(`/api/v1/buckets/${encodeURIComponent(bucket)}/encryption`),
   })
+  // 服务端状态未成功加载前禁止保存：否则 GET 失败会被当作「不加密」→ DELETE 清掉加密
+  const loaded = data !== undefined && !error
 
   const stored = data?.algorithm ?? null
   // 3.16：保留既有 `aws:kms:<cmk>`（否则会被误显示为「不加密」，保存即清除）
@@ -212,10 +238,22 @@ function EncryptionModal({ bucket, onClose }: { bucket: string; onClose: () => v
       title={`默认加密 · ${bucket}`}
       open
       onCancel={onClose}
-      onOk={() => save.mutate()}
+      onOk={() => {
+        if (!loaded) return
+        save.mutate()
+      }}
       confirmLoading={save.isPending || isLoading}
+      okButtonProps={{ disabled: !loaded }}
       okText="保存"
     >
+      {error && (
+        <Alert
+          type="error"
+          showIcon
+          message={`读取加密配置失败：${error.message}`}
+          style={{ marginBottom: 12 }}
+        />
+      )}
       <Select
         value={algorithm}
         onChange={setDraft}

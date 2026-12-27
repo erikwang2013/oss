@@ -173,6 +173,7 @@ async fn consume_all(ctx: &Ctx) -> (Vec<String>, Vec<String>) {
 
 /// 阶段 1（broker 在线）：单事件投递 → 消费者实收 → 字段逐项断言（验收 ①）。
 #[tokio::test]
+#[ignore = "requires OSS_KAFKA_E2E_* (run via tests/e2e_kafka.sh)"]
 async fn phase1_broker_up_delivers() {
     let Some(ctx) = ctx().await else {
         eprintln!("skip: OSS_KAFKA_E2E_* 未设置");
@@ -206,6 +207,7 @@ async fn phase1_broker_up_delivers() {
 
 /// 阶段 2（broker 停机）：事件入 outbox 保持 pending（连接类错误永不 dead）。
 #[tokio::test]
+#[ignore = "requires OSS_KAFKA_E2E_* (run via tests/e2e_kafka.sh)"]
 async fn phase2_broker_down_buffers() {
     let Some(ctx) = ctx().await else {
         eprintln!("skip");
@@ -233,6 +235,7 @@ async fn phase2_broker_down_buffers() {
 
 /// 阶段 3（broker 恢复）：全部补投；消费端键集合 = 阶段 1+2 全集、无重复（验收 ②）。
 #[tokio::test]
+#[ignore = "requires OSS_KAFKA_E2E_* (run via tests/e2e_kafka.sh)"]
 async fn phase3_recover_replays_without_dupes() {
     let Some(ctx) = ctx().await else {
         eprintln!("skip");

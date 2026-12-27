@@ -130,6 +130,17 @@ async fn policy_crud_validation_and_audit_query() {
         .unwrap();
     assert_eq!(all.len(), 2);
 
+    // 控制台「清除策略」：PUT null → 204 且策略清空（与 GET null 对称）
+    let resp = client
+        .put(format!("{base}/api/v1/buckets/pbk/policy"))
+        .bearer_auth(tok)
+        .body("null")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 204);
+    assert!(st.db.bucket_policy("pbk").await.unwrap().is_none());
+
     // 删桶清策略（S6-1 同款语义）
     let resp = client
         .delete(format!("{base}/api/v1/buckets/pbk"))

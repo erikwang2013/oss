@@ -529,7 +529,7 @@ async fn deleting_barrier_blocks_writes_and_waits_for_active_writers() {
     let writer = s.begin_write("alpha").unwrap();
     // 有在途写者：begin_delete 超时 → 503 语义错误，并回滚 deleting（不永久封写）。
     let err = match s
-        .begin_delete("alpha", std::time::Duration::from_millis(60))
+        .begin_delete("alpha", std::time::Duration::from_millis(300))
         .await
     {
         Ok(_) => panic!("在途写者未归零时 begin_delete 必须超时"),
@@ -543,7 +543,7 @@ async fn deleting_barrier_blocks_writes_and_waits_for_active_writers() {
     assert!(matches!(s.begin_write("alpha"), Err(Error::Unavailable(_))));
     drop(second);
     assert!(
-        !s.wait_writers_idle("alpha", std::time::Duration::from_millis(60))
+        !s.wait_writers_idle("alpha", std::time::Duration::from_millis(300))
             .await,
         "写者未 drop 前不得判空闲"
     );

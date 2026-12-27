@@ -202,6 +202,8 @@ export default function Lifecycle() {
   const tierOptions = tiers.map((t) => ({ value: t.id, label: t.id }))
 
   const rows = draft ?? (data ?? []).map(toDraft)
+  // 全量替换语义：服务端数据未成功加载前禁止编辑/保存，否则会把现有规则覆盖成空表
+  const loaded = data !== undefined && !error
   const edit = (next: DraftRule[]) => {
     setDraft(next)
     setErr(null)
@@ -224,6 +226,7 @@ export default function Lifecycle() {
   })
 
   const submit = () => {
+    if (!loaded) return
     for (const [i, r] of rows.entries()) {
       if (r.expiration === 'days' && r.expiration_days == null) {
         setErr(`规则 ${i + 1}：请填写 Expiration 天数`)
@@ -233,8 +236,16 @@ export default function Lifecycle() {
         setErr(`规则 ${i + 1}：请选择 Expiration 日期`)
         return
       }
+      if (r.tags.some((t) => !t.key.trim() && t.value.trim())) {
+        setErr(`规则 ${i + 1}：标签条件已填值但缺少键`)
+        return
+      }
       if (r.transitions.some((t) => (t.mode === 'days' ? t.days == null : !t.date))) {
         setErr(`规则 ${i + 1}：每条 Transition 都要填写天数或日期`)
+        return
+      }
+      if (r.noncurrent && r.noncurrent_days == null) {
+        setErr(`规则 ${i + 1}：开启 NoncurrentVersionExpiration 需填写 NoncurrentDays`)
         return
       }
       if (r.noncurrent_transitions.some((t) => t.days == null)) {
@@ -252,8 +263,10 @@ export default function Lifecycle() {
         sub={<Link to={`/buckets/${encodeURIComponent(bucket)}`}>返回对象列表</Link>}
         extra={
           <Space>
-            <Button onClick={() => edit([...rows, blankRule()])}>添加规则</Button>
-            <Button type="primary" loading={save.isPending} onClick={submit}>
+            <Button disabled={!loaded || save.isPending} onClick={() => edit([...rows, blankRule()])}>
+              添加规则
+            </Button>
+            <Button type="primary" loading={save.isPending} disabled={!loaded} onClick={submit}>
               保存全部
             </Button>
           </Space>
@@ -284,7 +297,7 @@ export default function Lifecycle() {
         }
       />
       {isLoading && <Typography.Text type="secondary">加载中…</Typography.Text>}
-      {!isLoading && rows.length === 0 && (
+      {!isLoading && !error && rows.length === 0 && (
         <Card>
           <Typography.Text type="secondary">暂无生命周期规则，点击「添加规则」开始配置。</Typography.Text>
         </Card>

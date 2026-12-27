@@ -1,13 +1,13 @@
-import { Button, Card, Col, Flex, Row, Statistic, Table, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Col, Flex, Row, Statistic, Table, Tag, Typography } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import { api, type ClusterStatus, type RaftStatus } from '../api'
+import { api, ApiError, type ClusterStatus, type RaftStatus } from '../api'
 import PageHeader from '../PageHeader'
 import Mascot from '../Mascot'
 
 /** 集群面板（管理员）：本节点视角的拓扑快照、可达性与 quorum 计数（后端探测 800ms/节点）。 */
 export default function Cluster() {
-  const { data, isLoading, isError, isFetching, refetch } = useQuery({
+  const { data, error, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['cluster-status'],
     queryFn: () => api<ClusterStatus>('/api/v1/cluster/status'),
     refetchInterval: 15000, // 面板自刷新：探测成本 = 每 peer 一次 800ms 上限的 health RPC
@@ -19,11 +19,14 @@ export default function Cluster() {
     refetchInterval: 15000,
   })
   const isCluster = data?.mode === 'cluster'
+  const forbidden = error instanceof ApiError && error.status === 403
   // 无数据 ≠ 单机：403（非管理员直访）/加载中都不能断言部署形态
   const subtitle = isCluster
     ? '本节点视角的拓扑与可达性'
-    : isError
-      ? '需要管理员权限'
+    : error
+      ? forbidden
+        ? '需要管理员权限'
+        : '加载失败'
       : data
         ? '单机模式（oss.toml 未配置 [cluster]）'
         : '加载中…'
@@ -40,6 +43,22 @@ export default function Cluster() {
           </Button>
         }
       />
+      {error && (
+        <Alert
+          type={forbidden ? 'warning' : 'error'}
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={forbidden ? '需要管理员权限' : `加载集群状态失败：${error.message}`}
+          description={forbidden ? '集群面板仅全局管理员可用。' : undefined}
+          action={
+            forbidden ? undefined : (
+              <Button size="small" onClick={() => refetch()}>
+                重试
+              </Button>
+            )
+          }
+        />
+      )}
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={8}>
           <Card>

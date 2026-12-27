@@ -25,7 +25,7 @@ use crate::store::{ByteStream, ObjectInfo, Store, VersioningMode, now_nanos};
 
 /// 暂存区标记文件；存在即「这是一个活着的 MPU 暂存区」。
 /// complete 成功后改名为 [`MPU_DONE_FILE`]——abort 以本标记为生死门，防误删已转正的版本目录。
-const MPU_META_FILE: &str = "mpu.meta";
+pub(super) const MPU_META_FILE: &str = "mpu.meta";
 const MPU_DONE_FILE: &str = "mpu.meta.done";
 /// 除末段外的最小 part 大小（S3 规格）。
 const MIN_PART_SIZE: u64 = 5 * 1024 * 1024;
@@ -521,8 +521,12 @@ impl Store {
             (None, None) => {}
         }
 
-        // 半截文件防护：先写 part.N.new，流完整落盘后 rename 覆盖 part.N
-        let new_path = dir.join(format!("part.{part_number}.new"));
+        // 半截文件防护：先写唯一临时名（同 part 并发上传互不覆盖），流完整落盘后
+        // 在 per-(upload,part) 锁内发布 part.N 与 part.N.meta（成对更新，不交错）。
+        let new_path = dir.join(format!(
+            "part.{part_number}.{}.new",
+            uuid::Uuid::new_v4().simple()
+        ));
         let part_path = dir.join(format!("part.{part_number}"));
         let staged: Result<(u64, String, String)> = async {
             let mut file = tokio::fs::File::create(&new_path).await?;
@@ -563,8 +567,23 @@ impl Store {
         };
         let bytes =
             rmp_serde::to_vec_named(&part_meta).map_err(|e| Error::Encode(e.to_string()))?;
-        tokio::fs::write(dir.join(format!("part.{part_number}.meta")), bytes).await?;
-        tokio::fs::rename(&new_path, &part_path).await?;
+        let meta_path = dir.join(format!("part.{part_number}.meta"));
+        let meta_tmp = dir.join(format!(
+            "part.{part_number}.{}.meta.new",
+            uuid::Uuid::new_v4().simple()
+        ));
+        let part_lock = self.lock_named(format!("mpu-part:{upload_id}:{part_number}"));
+        let _part_guard = part_lock.lock().await;
+        tokio::fs::write(&meta_tmp, &bytes).await?;
+        if let Err(e) = tokio::fs::rename(&new_path, &part_path).await {
+            let _ = tokio::fs::remove_file(&meta_tmp).await;
+            let _ = tokio::fs::remove_file(&new_path).await;
+            return Err(e.into());
+        }
+        if let Err(e) = tokio::fs::rename(&meta_tmp, &meta_path).await {
+            let _ = tokio::fs::remove_file(&meta_tmp).await;
+            return Err(e.into());
+        }
         Ok(etag)
     }
 

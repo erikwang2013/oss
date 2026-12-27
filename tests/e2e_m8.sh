@@ -5,11 +5,11 @@
 #   AK/SK 不存在时脚本用管理员 JWT 幂等补种（与 README 的 POST /access-keys 一致）。
 # 分层段（步骤 4）：服务须以 `[[tiers]]` 启动（远端 S3 兼容端点），否则显式 SKIP 并记行；
 #   可设 TIER_AK/TIER_SK + TIER_ENDPOINT 让脚本自动建远端桶（否则假定该桶已存在）。
-# 可选：E2E_M8_SKIP_TIER=1 强制跳过分层；E2E_M8_REPL_SMOKE=1 追加 M6/M7 双实例回归。
+# 可选：E2E_M8_SKIP_TIER=1 强制跳过分层。
 #   E2E_M8_PARALLEL（缺省 8）/ E2E_M8_JOB_TIMEOUT（3600s；单个 1000 任务作业在
-#   1 worker × 1s 间隔下约 17 分钟，本脚本跑 1000 与 1000+1 两个作业。单节点 SQLite
-#   单写者，e2e 建议 OSS_JOB_WORKERS=1 + OSS_JOBS_INTERVAL_SECS=1：默认 2 worker 在
-#   负载下可能触发 finish_task 锁竞争，任务停在 running 直到 deadline 回收）
+#   1 worker × 1s 间隔下约 17 分钟，本脚本跑 1000 与 1000+1 两个作业。e2e 建议
+#   OSS_JOB_WORKERS=1 + OSS_JOBS_INTERVAL_SECS=1：默认 2 worker 在负载下可能触发
+#   finish_task 竞争，任务停在 running 直到 deadline 回收）
 #   / E2E_M8_TIER_TIMEOUT（240s）/ E2E_M8_M4_TIMEOUT（150s）。
 # 不触发 CI；不修改服务端任何配置。
 set -euo pipefail
@@ -381,15 +381,5 @@ else
 fi
 echo "   标准 S3 / STS / M4 通过"
 
-if [ "${E2E_M8_REPL_SMOKE:-0}" = 1 ]; then
-  step "6. M6/M7 复制回归（E2E_M8_REPL_SMOKE=1）"
-  BIN="${OSS_BIN:-$PWD/target/debug/oss-server}"
-  [ -x "$BIN" ] || die "缺少 oss-server 二进制：$BIN"
-  OSS_BIN="$BIN" bash tests/e2e_replication.sh
-  OSS_BIN="$BIN" bash tests/e2e_sites.sh
-else
-  echo; echo "== 6. M6/M7 复制回归：SKIP（默认；E2E_M8_REPL_SMOKE=1 + OSS_BIN 启用）=="
-fi
-
 echo
-echo "PASS e2e_m8：AP / Batch / Inventory / Tier=$TIER_STEP / 回归；总耗时 $(( $(date +%s) - T0 ))s"
+echo "PASS e2e_m8：AP / Batch / Inventory / Tier=$TIER_STEP；总耗时 $(( $(date +%s) - T0 ))s"

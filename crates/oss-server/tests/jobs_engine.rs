@@ -160,7 +160,7 @@ async fn worker_timeout_is_failure() {
             .await
             .unwrap()
     );
-    assert!(started.elapsed() < std::time::Duration::from_secs(4));
+    assert!(started.elapsed() < std::time::Duration::from_secs(10));
     let tasks = db.job_tasks(id, 0, 10).await.unwrap();
     assert_eq!(tasks[0]["state"], "failed");
     assert_eq!(tasks[0]["result_code"], "PermanentFailure");

@@ -55,6 +55,20 @@ describe('api()', () => {
     expect(err.message).toBe('桶非空')
   })
 
+  it('JSON 错误体优先取 msg 字段作为文案', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ code: 503, msg: 'consistent read unavailable', data: null }), {
+          status: 503,
+        }),
+      ),
+    )
+    const err = await api<never>('/api/v1/accounts?consistent=1').catch((e) => e as ApiError)
+    expect(err.status).toBe(503)
+    expect(err.message).toBe('consistent read unavailable')
+  })
+
   it('204 返回 undefined', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })))
     await expect(api('/api/v1/buckets/a', { method: 'DELETE' })).resolves.toBeUndefined()

@@ -1,4 +1,4 @@
-import { Alert, App, Button, Card, Table, Tag } from 'antd'
+import { Alert, App, Button, Card, Popconfirm, Table, Tag } from 'antd'
 import { CloudUploadOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type TierInfo } from '../api'
@@ -31,18 +31,30 @@ export default function Tiers() {
         extra={
           <>
             <Button onClick={() => refetch()} loading={isFetching}>刷新</Button>
-            <Button
-              type="primary"
-              icon={<CloudUploadOutlined />}
-              loading={sweep.isPending}
-              onClick={() => sweep.mutate()}
+            <Popconfirm
+              title="立即扫描所有桶的 Transition 规则并入队任务？"
+              onConfirm={() => sweep.mutate()}
             >
-              强制 sweep
-            </Button>
+              <Button
+                type="primary"
+                icon={<CloudUploadOutlined />}
+                loading={sweep.isPending}
+              >
+                强制 sweep
+              </Button>
+            </Popconfirm>
           </>
         }
       />
-      {error && <Alert type="error" showIcon message={error.message} style={{ marginBottom: 12 }} />}
+      {error && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={`加载存储层失败：${error.message}`}
+          action={<Button size="small" onClick={() => refetch()}>重试</Button>}
+        />
+      )}
       <Card styles={{ body: { padding: 0 } }}>
         <Table<TierInfo>
           rowKey="id"

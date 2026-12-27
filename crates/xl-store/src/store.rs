@@ -2077,6 +2077,9 @@ impl Store {
                     .await
                     {
                         Ok(()) => {
+                            if self.cfg.fsync {
+                                Store::sync_dir(&dir).await;
+                            }
                             flipped += 1;
                             if flip_abort == Some(flipped) {
                                 std::process::abort();
@@ -2114,6 +2117,13 @@ impl Store {
         if flipped > 0 {
             // ≥1 翻转 = 已提交（本机读扫全部副本可见）→ 键缓存增量
             self.note_cached_key(bucket, key);
+        }
+        if fence_token.is_none() && flipped == 0 {
+            // 数据面 0 盘翻转 = 未提交：返回 Err 而非 Ok(0)——version/lock/tag/tier 等
+            // 调用方用 `?` 不查计数，Ok(0) 会被当成成功（删版本还会回收数据目录）。
+            self.clear_meta_new(bucket, key).await;
+            self.bump_quorum_unmet_write();
+            return Err(Error::QuorumUnmet(format!("meta 翻转 0/{quorum}，未提交")));
         }
         if let Some(t) = fence_token
             && flipped == 0
@@ -2259,10 +2269,9 @@ impl Store {
             )));
         }
         let commit_mw = crate::mesh::MetaWrite {
-            slots: match fence_token {
-                Some(_) => flip_set.clone(),
-                None => Vec::new(),
-            },
+            // 始终按本次已准备的翻转集精确提交：空表（「翻本机全部槽」）会把上一次
+            // 崩溃遗留的 .new 也翻成 xl.meta（数据面旧行为 → 需显式列表）。
+            slots: flip_set.clone(),
             ..mw.clone()
         };
 
@@ -2618,6 +2627,36 @@ impl Store {
         }
     }
 
+    /// 清对象目录内除进行中 MPU 暂存外的数据（`purge_key` 用）；目录删空后移除目录本身。
+    async fn clean_object_dir_except_mpu(&self, dir: &std::path::Path) {
+        let mut rd = match tokio::fs::read_dir(dir).await {
+            Ok(rd) => rd,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+            Err(e) => {
+                tracing::warn!(dir = %dir.display(), error = %e, "读取对象目录失败（残骸由 GC 回收）");
+                return;
+            }
+        };
+        while let Ok(Some(ent)) = rd.next_entry().await {
+            let path = ent.path();
+            let is_dir = ent.file_type().await.map(|t| t.is_dir()).unwrap_or(false);
+            if is_dir {
+                if tokio::fs::try_exists(path.join(mpu::MPU_META_FILE))
+                    .await
+                    .unwrap_or(false)
+                {
+                    continue; // 进行中的 MPU 暂存区
+                }
+                if let Err(e) = tokio::fs::remove_dir_all(&path).await {
+                    tracing::warn!(path = %path.display(), error = %e, "删除版本目录失败（残骸由 GC 回收）");
+                }
+            } else if let Err(e) = tokio::fs::remove_file(&path).await {
+                tracing::warn!(path = %path.display(), error = %e, "删除残件失败（残骸由 GC 回收）");
+            }
+        }
+        let _ = tokio::fs::remove_dir(dir).await; // 仍有 MPU 暂存时保留目录
+    }
+
     /// 硬删整键（控制台/内部）。返回 **是否真的删掉了对象**（`false` = 键本就不存在，
     /// 幂等空删）——M6 P2-1：调用方据此决定是否发 `ObjectRemoved` 事件（同锁内判定，
     /// 无 head→delete TOCTOU；也避免 SSE-C 对象 head 需客户钥而误判不存在）。
@@ -2689,16 +2728,12 @@ impl Store {
                     .await?;
             }
         }
-        // ② 数据清理：删各盘对象目录（meta 已除，失败只留不可见残骸，由 GC 按 mtime 回收）
+        // ② 数据清理：删各盘对象目录下 meta 已不引用的数据；**跳过进行中的 MPU 暂存目录
+        // （含 mpu.meta）**——删除对象不终止在途分片上传（S3 语义）。失败只留不可见残骸，
+        // 由 GC 按 mtime 回收。
         for drive in &self.cfg.drives {
             let dir = layout::object_dir_for(drive, bucket, key)?;
-            match tokio::fs::remove_dir_all(&dir).await {
-                Ok(()) => {}
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => {
-                    tracing::warn!(dir = %dir.display(), error = %e, "删除数据目录失败（对象已不可见，残骸由 GC 回收）");
-                }
-            }
+            self.clean_object_dir_except_mpu(&dir).await;
         }
         // ②' 集群：远端对象目录清理（幂等；失败 warn——对象已不可见，残骸由该节点 GC 按龄回收）
         if let Some(cl) = self.cfg.cluster.as_deref() {

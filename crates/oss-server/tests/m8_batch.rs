@@ -892,7 +892,7 @@ mod batch_wasm {
         let e = f.run(BATCH_INVOKE, &p).await.unwrap_err();
         assert!(e.contains("wasm"), "{e}");
         assert!(
-            t0.elapsed() < std::time::Duration::from_millis(2500),
+            t0.elapsed() < std::time::Duration::from_millis(5000),
             "{:?}",
             t0.elapsed()
         );

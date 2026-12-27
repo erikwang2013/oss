@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { App, Breadcrumb, Button, Card, Input, Modal, Popconfirm, Space, Table, Tag, Tooltip } from 'antd'
+import { Alert, App, Breadcrumb, Button, Card, Input, Modal, Popconfirm, Space, Table, Tag, Tooltip } from 'antd'
 import { FileOutlined, FolderOutlined, ReloadOutlined } from '@ant-design/icons'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, mergeObjectPages, rawApi, type BucketInfo, type ObjectList, type ObjectTag } from '../api'
@@ -38,9 +38,10 @@ export default function Objects() {
   const [uploading, setUploading] = useState(false)
   const [inventoryOpen, setInventoryOpen] = useState(false)
   const [tagsKey, setTagsKey] = useState<string | null>(null)
+  const [downloadingKey, setDownloadingKey] = useState<string | null>(null)
 
   // 服务端分页：后端默认上限 1000，不翻页会静默截断；游标 = next_cursor（下页第一个键）
-  const { data, isLoading, isFetching, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+  const { data, error, isLoading, isFetching, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ['objects', bucket, prefix],
     queryFn: ({ pageParam }) => {
       const q = new URLSearchParams({ prefix, delimiter: '/', limit: String(PAGE_SIZE) })
@@ -72,6 +73,7 @@ export default function Objects() {
   })
 
   const download = async (key: string) => {
+    setDownloadingKey(key)
     try {
       const resp = await rawApi(`/api/v1/buckets/${encodeURIComponent(bucket)}/objects/${encodeURIComponent(key)}`)
       const blob = await resp.blob() // M1 大对象全量进内存的上限，M2 流式
@@ -80,9 +82,12 @@ export default function Objects() {
       a.href = url
       a.download = key.split('/').pop() || 'download'
       a.click()
-      setTimeout(() => URL.revokeObjectURL(url), 0)
+      // 给浏览器留出开始保存的时间再回收（0ms 会与下载握手竞争）
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
     } catch (e) {
       message.error(e instanceof Error ? e.message : '下载失败')
+    } finally {
+      setDownloadingKey(null)
     }
   }
 
@@ -143,12 +148,23 @@ export default function Objects() {
           </>
         }
       />
+      {error && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={`加载对象列表失败：${error.message}`}
+          action={<Button size="small" onClick={() => refetch()}>重试</Button>}
+        />
+      )}
+      {!error && (
       <Card styles={{ body: { padding: 0 } }}>
         <Table<Row>
           rowKey={(r) => r.key}
           loading={isLoading}
           dataSource={rows}
           pagination={false}
+          scroll={{ x: 'max-content' }}
           columns={[
             {
               title: '名称',
@@ -226,7 +242,14 @@ export default function Objects() {
               render: (_: unknown, r: { kind: 'dir' | 'obj'; key: string }) =>
                 r.kind === 'obj' && (
                   <>
-                    <Button size="small" onClick={() => download(r.key)} style={{ marginRight: 8 }}>下载</Button>
+                    <Button
+                      size="small"
+                      loading={downloadingKey === r.key}
+                      onClick={() => download(r.key)}
+                      style={{ marginRight: 8 }}
+                    >
+                      下载
+                    </Button>
                     <Button size="small" onClick={() => setTagsKey(r.key)} style={{ marginRight: 8 }}>标签</Button>
                     {canDelete && (
                       <Popconfirm title={`删除 ${r.key}？`} onConfirm={() => remove.mutate(r.key)}>
@@ -239,7 +262,8 @@ export default function Objects() {
           ]}
         />
       </Card>
-      {hasNextPage && (
+      )}
+      {hasNextPage && !error && (
         <div style={{ textAlign: 'center', marginTop: 16 }}>
           <div style={{ color: '#64748b', marginBottom: 8 }}>
             已加载 {rows.length} 项，还有更多对象未显示
@@ -278,7 +302,7 @@ function TagsModal({
   // 未编辑时直接展示服务端值，避免 effect 回填
   const [draft, setDraft] = useState<ObjectTag[] | null>(null)
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['object-tags', bucket, objectKey],
     queryFn: () =>
       api<{ tags: ObjectTag[] }>(
@@ -287,6 +311,8 @@ function TagsModal({
   })
 
   const rows = draft ?? data?.tags ?? []
+  // 全量替换：未成功加载前不得保存（否则会把既有标签覆盖成空）
+  const loaded = data !== undefined && !error
 
   const path = `/api/v1/buckets/${encodeURIComponent(bucket)}/tags/${encodeURIComponent(objectKey)}`
   const invalidate = () => qc.invalidateQueries({ queryKey: ['object-tags', bucket, objectKey] })
@@ -312,6 +338,7 @@ function TagsModal({
   })
 
   const submit = () => {
+    if (!loaded) return
     const tags = rows.filter((r) => r.key.trim() || r.value.trim())
     if (tags.some((r) => !r.key.trim())) {
       message.warning('标签键不能为空')
@@ -333,11 +360,11 @@ function TagsModal({
       onOk={submit}
       confirmLoading={save.isPending}
       okText="保存"
-      okButtonProps={{ disabled: !canWrite }}
+      okButtonProps={{ disabled: !canWrite || !loaded }}
       footer={(_, { OkBtn, CancelBtn }) => (
         <>
-          <Popconfirm title="清空该对象的全部标签？" onConfirm={() => clear.mutate()} disabled={!canWrite || isLoading}>
-            <Button danger disabled={!canWrite || isLoading} style={{ float: 'left' }}>
+          <Popconfirm title="清空该对象的全部标签？" onConfirm={() => clear.mutate()} disabled={!canWrite || !loaded}>
+            <Button danger disabled={!canWrite || !loaded} style={{ float: 'left' }}>
               清空全部
             </Button>
           </Popconfirm>
@@ -350,6 +377,14 @@ function TagsModal({
         <Tag color="orange" style={{ marginBottom: 12 }}>
           当前账号对该桶没有写权限，只能查看
         </Tag>
+      )}
+      {error && (
+        <Alert
+          type="error"
+          showIcon
+          message={`读取标签失败：${error.message}`}
+          style={{ marginBottom: 12 }}
+        />
       )}
       {rows.map((r, i) => (
         <Space key={i} align="baseline" style={{ display: 'flex', marginBottom: 8 }}>
@@ -367,14 +402,14 @@ function TagsModal({
             aria-label="标签值"
             style={{ width: 260 }}
           />
-          <Button size="small" disabled={!canWrite} onClick={() => setDraft(rows.filter((_, j) => j !== i))}>
+          <Button size="small" disabled={!canWrite || !loaded} onClick={() => setDraft(rows.filter((_, j) => j !== i))}>
             移除
           </Button>
         </Space>
       ))}
       <Button
         size="small"
-        disabled={!canWrite || isLoading || rows.length >= 10}
+        disabled={!canWrite || !loaded || rows.length >= 10}
         onClick={() => setDraft([...rows, { key: '', value: '' }])}
       >
         添加标签

@@ -15,7 +15,7 @@ export default function BucketPolicy() {
   const [prefix, setPrefix] = useState('')
   const [err, setErr] = useState<string | null>(null)
 
-  const { data, error } = useQuery({
+  const { data, error, isLoading } = useQuery({
     queryKey: ['bucket-policy', bucket],
     queryFn: () => api<unknown | null>(`/api/v1/buckets/${encodeURIComponent(bucket)}/policy`),
     enabled: !!bucket,
@@ -24,6 +24,8 @@ export default function BucketPolicy() {
     queryKey: ['policy-templates'],
     queryFn: () => api<PolicyTemplate[]>('/api/v1/policy-templates'),
   })
+  // 服务端策略未成功加载前禁止保存（GET 中/失败时编辑器为空，误保存会把策略清掉）
+  const loaded = !isLoading && !error && data !== undefined
 
   const text = draft ?? (data == null ? '' : JSON.stringify(data, null, 2))
 
@@ -51,6 +53,7 @@ export default function BucketPolicy() {
   }
 
   const submit = () => {
+    if (!loaded) return
     const body = text.trim() || 'null'
     try {
       JSON.parse(body)
@@ -67,12 +70,13 @@ export default function BucketPolicy() {
         title={`桶策略 · ${bucket}`}
         sub={<Link to={`/buckets/${encodeURIComponent(bucket)}`}>返回对象列表</Link>}
         extra={
-          <Button type="primary" loading={save.isPending} onClick={submit}>
+          <Button type="primary" loading={save.isPending} disabled={!loaded} onClick={submit}>
             保存策略
           </Button>
         }
       />
       {error && <Alert type="error" showIcon message={error.message} style={{ marginBottom: 12 }} />}
+      {isLoading && <Typography.Text type="secondary">加载中…</Typography.Text>}
       {err && <Alert type="error" showIcon message={err} style={{ marginBottom: 12 }} closable onClose={() => setErr(null)} />}
       <Card style={{ marginBottom: 16 }}>
         <Space wrap>
@@ -101,6 +105,7 @@ export default function BucketPolicy() {
         <Input.TextArea
           value={text}
           onChange={(e) => setDraft(e.target.value)}
+          disabled={!loaded}
           rows={20}
           aria-label="桶策略 JSON"
           placeholder='{"Statement": [...]}；留空保存为 null（清除策略）'

@@ -23,7 +23,7 @@ S3 兼容的自研分布式对象存储（MinIO 的等价实现）。支持多�
 | 数据流 | 事件通知/Kafka、S3 Select、桶复制（Prefix/Tag/And 过滤）、多站点复制 |
 | 控制面 | 访问点、Object Lambda、Batch Operations、Inventory、作业引擎与终态保留（JobPurge）、恢复后续状态/调度租约复制（feature 7）、硬配额/VPC 端点命令（feature 8）、复制用量账本（feature 9）、控制台页面 |
 | 强一致 | sync 桶、多站点（`[site]` + `[raft]`）、3-voter Raft（witness）、能力级别 1..9 |
-| 运维 | `fsck` / `heal` / `scrub` / `clean` / `rebalance` / `cluster-shrink plan/apply/verify/commit/rollback` |
+| 运维 | `fsck` / `heal` / `scrub` / `clean`（`rebalance` 与 `cluster-shrink` 随 v1.32 移除 `[cluster]` 拓扑停用） |
 | 客户端 | `aws-cli` / `rclone`；React 控制台（分块、断线续传、秒传） |
 
 ## 架构
@@ -204,6 +204,8 @@ aws --endpoint-url $E s3 rm s3://photos/cover.jpg
 **Raft 日志格式（v1.27 引入，v1.28 加固）。** 新版本把 ≥1024 B 的日志 entry 压缩为 `z1:`，并把连续 ≥256 条压成 `raft_log_segment`；`raft_meta.raft_log_format` 记录格式（缺失/`1` = 旧格式，`2` = 压缩/分段；更高或无法解析的值 fail-closed）。v1.27 建库但尚无标记的库，open 时若发现 `z1:` 行或分段即补写 `2`；v1.28 起每次 append 在事务内最多做两段有界压缩（最新连续段 + 一段更旧区间），旧区间不会永久停滞。旧二进制无法读取 `2` 格式日志，因此新二进制一旦写入就不能回退——升级仍按停写蓝绿执行，回滚只在新格式/CMK 写入前成立。
 
 **访问点端点身份。** `OSS_AP_ENDPOINT_VERIFIER` 支持四种验证器：`trusted-proxy` 按可信直连网段 + 声明头；`attested-proxy` 要求可信网段内的终止代理用 HS256 JWT 签署 `vpce`/`vpc`/`account`（`x-oss-endpoint-attestation`，默认 60 秒有效），需要 `OSS_AP_ATTESTATION_SECRET`（≥32 字节）与 `OSS_AP_TRUSTED_PEER_CIDRS`；`mtls` 把 rustls 握手已验证的客户端叶证书 SHA-256 直接映射到端点，配置 `OSS_AP_MTLS_ENDPOINTS=<sha256>=<vpce>[=<vpc>[=<account>]];...`；`aws-api` 用 SigV4 调用 EC2 `DescribeNetworkInterfaces`/`DescribeVpcEndpoints`，按直连源 IP 解析 ENI → VPC endpoint（要求 `State=available` 且唯一命中），结果按源 IP + 60 秒 TTL 缓存，API 错误 fail-closed。`aws-api` 需 `AWS_REGION`（或 `AWS_DEFAULT_REGION`）、`AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`（可选 `AWS_SESSION_TOKEN`、`OSS_AP_VPC_ID`、`OSS_AP_AWS_ACCOUNT_ID`），并要求 NLB/网关**保留客户端源 IP**；否则映射失败并拒绝。验证后仍执行端点注册表 registered/state/VPC/account 检查。真实 AWS PrivateLink 端到端验收未在本环境执行（测试仅用本地 mock 覆盖签名、解析、状态与缓存），上线前需在真实 AWS 账号验收。
+
+**SSE-C 元数据扩展（v1.34.0）。** 新写入的 SSE-C 对象在 `xl.meta` 记录 `wrapped_dek_hex`（每对象随机 DEK，由客户端钥 AES-256-GCM 包裹；客户端钥本身不落盘）；读取 v1.33 及更早的存量记录（空 wrapped，客户端钥直作单元 AEK）仍兼容。≤v1.33 的旧二进制无法解码带 wrapped 的 SSE-C 记录（fail-closed），因此一旦写入新的 SSE-C 对象就不能回退旧二进制；其他对象不受影响。不支持离线降级——需要回退时请先停写并保留/恢复备份。
 
 ---
 

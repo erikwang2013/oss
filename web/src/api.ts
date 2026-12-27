@@ -11,7 +11,9 @@ export function getToken(): string | null {
 export function setToken(t: string | null): void {
   if (t) {
     localStorage.setItem(TOKEN_KEY, t)
-    document.cookie = `${TOKEN_COOKIE}=${t}; path=/; SameSite=Lax; max-age=${TOKEN_MAX_AGE}`
+    // HTTPS 下带 Secure；SameSite=Lax 已阻止跨站 POST 携带
+    const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+    document.cookie = `${TOKEN_COOKIE}=${t}; path=/; SameSite=Lax; max-age=${TOKEN_MAX_AGE}${secure}`
   } else {
     localStorage.removeItem(TOKEN_KEY)
     document.cookie = `${TOKEN_COOKIE}=; path=/; max-age=0`
@@ -38,12 +40,30 @@ export async function rawApi(path: string, init: RequestInit = {}): Promise<Resp
   if (init.body && !(init.body instanceof FormData) && !headers.has('content-type')) headers.set('content-type', 'application/json')
 
   const resp = await fetch(path, { ...init, headers })
-  // 错误文案一处收口：HTTP/2 下 statusText 常为空、body 也可能空，兜到 HTTP <status>，
-  // 保证 ApiError.message 永不为空串（否则 UI 出现空 toast）
-  const errText = async () => (await resp.text()).trim() || resp.statusText || `HTTP ${resp.status}`
+  // 错误文案一处收口：优先取后端 JSON 的 msg/message/error/title 字段（如一致读 503
+  // 的 `{"code":503,"msg":"..."}`），否则回落原文/HTTP <status>，保证 message 永不为空。
+  const errText = async () => {
+    const raw = (await resp.text()).trim()
+    if (raw) {
+      try {
+        const j = JSON.parse(raw) as Record<string, unknown>
+        for (const k of ['msg', 'message', 'error', 'title']) {
+          const v = j?.[k]
+          if (typeof v === 'string' && v) return v
+        }
+      } catch {
+        // 非 JSON：原样返回
+      }
+      return raw
+    }
+    return resp.statusText || `HTTP ${resp.status}`
+  }
   if (resp.status === 401) {
     setToken(null)
-    if (window.location.pathname !== '/login') window.location.href = '/login'
+    if (window.location.pathname !== '/login') {
+      const next = encodeURIComponent(window.location.pathname + window.location.search)
+      window.location.href = `/login?next=${next}`
+    }
     throw new ApiError(401, await errText())
   }
   if (!resp.ok) throw new ApiError(resp.status, await errText())

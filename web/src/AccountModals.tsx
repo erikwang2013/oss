@@ -122,6 +122,8 @@ export function MembersModal({ account, onClose }: { account: AccountRow; onClos
   const qc = useQueryClient()
   const [uid, setUid] = useState<number>()
   const [role, setRole] = useState<'member' | 'admin'>('member')
+  // 行内改角色：提交期间用本地草稿展示，避免受控 value 回弹到服务端旧值
+  const [roleEdits, setRoleEdits] = useState<Record<number, string>>({})
   const isSystem = account.id === SYSTEM_ACCOUNT
 
   const { data: members = [], isLoading, error } = useQuery({
@@ -139,15 +141,27 @@ export function MembersModal({ account, onClose }: { account: AccountRow; onClos
     qc.invalidateQueries({ queryKey: ['accounts'] })
   }
 
+  const clearRoleEdit = (u: number) =>
+    setRoleEdits((s) => {
+      if (!(u in s)) return s
+      const next = { ...s }
+      delete next[u]
+      return next
+    })
+
   const attach = useMutation({
     mutationFn: (p: { uid: number; role: string }) =>
       api(`${accountPath(account.id)}/members`, { method: 'POST', body: JSON.stringify(p) }),
-    onSuccess: () => {
+    onSuccess: (_r, p) => {
       message.success('成员已保存')
       setUid(undefined)
+      clearRoleEdit(p.uid)
       invalidate()
     },
-    onError: (e: Error) => message.error(e.message),
+    onError: (e: Error, p) => {
+      clearRoleEdit(p.uid)
+      message.error(e.message)
+    },
   })
   const setStatus = useMutation({
     mutationFn: (p: { uid: number; active: boolean }) =>
@@ -237,11 +251,14 @@ export function MembersModal({ account, onClose }: { account: AccountRow; onClos
               ) : (
                 <Select
                   size="small"
-                  value={m.role}
+                  value={roleEdits[m.uid] ?? m.role}
                   style={{ width: 130 }}
                   aria-label={`${m.username} 角色`}
                   disabled={attach.isPending}
-                  onChange={(v: string) => attach.mutate({ uid: m.uid, role: v })}
+                  onChange={(v: string) => {
+                    setRoleEdits((s) => ({ ...s, [m.uid]: v }))
+                    attach.mutate({ uid: m.uid, role: v })
+                  }}
                   options={[
                     { value: 'member', label: 'member' },
                     { value: 'admin', label: '账户管理员' },

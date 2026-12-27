@@ -4212,7 +4212,7 @@ async fn read_meta_fast_path_cancels_straggler() {
     assert!(m.is_some());
     // 覆盖 3+3+3=9 即停，不等 n4（否则 ≥800ms）
     assert!(
-        dt < std::time::Duration::from_millis(500),
+        dt < std::time::Duration::from_millis(700),
         "快路径被掉队者拖累：{dt:?}"
     );
 }

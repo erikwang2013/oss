@@ -28,9 +28,11 @@ export default function Audit() {
     limit: 100,
   })
   const [applied, setApplied] = useState<Filters>(EMPTY)
+  // 每次点「查询」递增：筛选条件不变时也能强制重取
+  const [tick, setTick] = useState(0)
 
   const { data: rows = [], isLoading, error } = useQuery({
-    queryKey: ['audit', applied],
+    queryKey: ['audit', applied, tick],
     queryFn: () => {
       const p = new URLSearchParams()
       if (applied.from != null) p.set('from', String(applied.from))
@@ -56,6 +58,7 @@ export default function Audit() {
       decision: draft.decision || undefined,
       limit: draft.limit,
     })
+    setTick((t) => t + 1)
   }
 
   return (

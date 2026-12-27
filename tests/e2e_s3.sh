@@ -4,6 +4,8 @@
 # 可选长跑（13b，默认跳过）：E2E_LONG=1 启用设计验收 #3（rclone 并发 + 中断重试），
 # E2E_LONG_N / E2E_LONG_MB 调规模（默认 100 × 100 MB，分钟级，人工触发）。
 set -euo pipefail
+# 跳过的段落记在这里，结尾如实列出（避免「跳过却宣称全过」）
+SKIPPED=()
 
 # 所有 curl 统一超时：e2e 卡住时失败而不是挂死（大对象 PUT/GET 留 60s 余量）。
 curl() { command curl --max-time 60 "$@"; }
@@ -173,6 +175,7 @@ rclone cat oss:"$BUCKET/rclone-big.bin" | cmp - "$WORK/big.bin"
 echo "== 13b. E2E_LONG 长跑：并发上传 + 中断重试（设计验收 #3；默认跳过）=="
 if [ "${E2E_LONG:-0}" != "1" ]; then
   echo "   跳过（分钟级，人工触发）：E2E_LONG=1 启用，E2E_LONG_N/E2E_LONG_MB 调规模（默认 100×100 MB）"
+  SKIPPED+=("13b-E2E_LONG")
 else
   N="${E2E_LONG_N:-100}"; MB="${E2E_LONG_MB:-100}"
   [ "$N" -ge 3 ] || { echo "   需要 E2E_LONG_N >= 3（中断重试要有可观测的中间态）"; exit 1; }
@@ -705,6 +708,7 @@ if [ -n "${E2E_DATA_DIR:-}" ]; then
   echo "   加密键分片无明文特征（明文对照键有——判别有效）"
 else
   echo "   （E2E_DATA_DIR 未设，跳过盘上 grep；设 data_dir 路径可启用）"
+  SKIPPED+=("18d-盘上明文grep(E2E_DATA_DIR未设)")
 fi
 
 echo "--- 18e. 对象锁：COMPLIANCE 拒删（含点名删）→ GOVERNANCE bypass → LegalHold ---"
@@ -784,7 +788,7 @@ AWS_ACCESS_KEY_ID="$GTAK" AWS_SECRET_ACCESS_KEY="$GTSK" AWS_SESSION_TOKEN="$GTTK
   aws --endpoint-url "$ENDPOINT" s3api list-buckets >/dev/null || { echo "GetSessionToken 凭据不可用"; exit 1; }
 echo "   STS 段通过（AssumeRole 可用 / 会话策略交集 / GetSessionToken；过期路径单测覆盖）"
 
-echo "--- 18g. SK 加密存（P3-3）：建键 → 返回 SK 真签名可用；E2E_DB 设定时断言落库密文 ---"
+echo "--- 18g. SK 创建与签名：建键 → 返回 SK 真签名可用 ---"
 NEW_AK="E2E18AK$(date +%s)000000"
 NEW_SK="E2E18SK$(date +%s)000000SECRET"
 CODE=$(curl -s -o "$WORK/sk_new.json" -w '%{http_code}' -X POST "$ENDPOINT/api/v1/access-keys" \
@@ -793,17 +797,7 @@ CODE=$(curl -s -o "$WORK/sk_new.json" -w '%{http_code}' -X POST "$ENDPOINT/api/v
 [ "$CODE" = "200" ] || { echo "建键应 200，实际 $CODE：$(cat "$WORK/sk_new.json")"; exit 1; }
 AWS_ACCESS_KEY_ID="$NEW_AK" AWS_SECRET_ACCESS_KEY="$NEW_SK" \
   aws --endpoint-url "$ENDPOINT" s3api list-buckets >/dev/null || { echo "新键签名不可用"; exit 1; }
-if [ -n "${E2E_DB:-}" ]; then
-  PREFIX=$(python3 -c "
-import sqlite3,sys
-c=sqlite3.connect('$E2E_DB')
-r=c.execute('SELECT secret_key FROM access_keys WHERE access_key=?',('$NEW_AK',)).fetchone()
-print(r[0][:7] if r else 'MISSING')")
-  [ "$PREFIX" = "enc:v1:" ] || { echo "SK 落库非密文（前缀 $PREFIX；库未启用则不设 E2E_DB 跑本段）"; exit 1; }
-  echo "   SK 落库前缀 enc:v1: ✓"
-fi
-curl -s -o /dev/null -X DELETE "$ENDPOINT/api/v1/access-keys/$NEW_AK" -H "authorization: Bearer $ADMIN_TOKEN"
-echo "   SK 加密段通过（建键 → 真签名 → 落库密文口径）"
+echo "   SK 创建段通过（建键 → 真签名可用）"
 
 aws_s3 rb "s3://$SSE_BUCKET" --force >/dev/null
 # 锁桶清理必失败——COMPLIANCE 未到期版本不可删（守卫生效的直接证据）；容错式断言：
@@ -867,14 +861,7 @@ if command -v docker >/dev/null 2>&1; then
   bash tests/e2e_kafka.sh
 else
   echo "--- 19b. Kafka 段跳过（docker 不可用）---"
-fi
-
-# 19c. 桶复制（两个真实实例；OSS_BIN 缺省 target/debug/oss-server）
-if [ "${M6_E2E_REPL:-1}" != "0" ] && [ -x "${OSS_BIN:-$PWD/target/debug/oss-server}" ]; then
-  echo "--- 19c. 桶复制双实例 e2e ---"
-  OSS_BIN="${OSS_BIN:-$PWD/target/debug/oss-server}" bash tests/e2e_replication.sh
-else
-  echo "--- 19c. 复制段跳过（无二进制或 M6_E2E_REPL=0）---"
+  SKIPPED+=("19b-Kafka(docker不可用)")
 fi
 
 echo ""
@@ -1020,4 +1007,7 @@ else
 fi
 echo ""
 
-echo "S3 验收全部通过（含 M2a multipart / Range / 元数据 / 子账户权限 / M4 版本控制 / 桶策略+审计 / M5 SSE+对象锁+STS / M6 Select+Kafka+复制 / M8 前置标签+Copy 指令）"
+echo "S3 验收通过（M2a multipart / Range / 元数据 / 子账户权限 / M4 版本控制 / 桶策略+审计 / M5 SSE+对象锁+STS / M6 Select / M8 前置标签+Copy 指令）"
+if [ "${#SKIPPED[@]}" -gt 0 ]; then
+  echo "跳过段落（本次未验证）: ${SKIPPED[*]}"
+fi

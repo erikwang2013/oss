@@ -54,7 +54,7 @@
 | `BucketNotEmpty` | 409 | 删除非空桶 |
 | `InvalidBucketName` | 400 | 桶名不合规（§2.1 规则） |
 | `KeyTooLongError` | 400 | 键 > 1024 字节 |
-| `InvalidArgument` | 400 | 键含保留分隔符 / 路径穿越段（message 说明原因） |
+| `InvalidArgument` | 400 | 键含保留分隔符 / 路径穿越段 / 展平目录名超过 255 字节（v1.34.0 起；此前落到 `ENAMETOOLONG` 500）（message 说明原因） |
 | `EntityTooLarge` | 400 | 超过 `max_put_bytes`（M1）或 5 TiB 上限 |
 | `EntityTooSmall` | 400 | 多段上传的某个 part < 5 MiB（非末段） |
 | `AccessDenied` | 403 | 认证通过但策略拒绝 |
@@ -465,7 +465,7 @@ Legal Hold ON 一律拒），拒删 = 403 `AccessDenied`。无版本号 DELETE �
 |---|---|---|---|
 | SSE-S3 | 服务端主密钥（配置/KMS） | 包装后的 DEK | `x-amz-server-side-encryption: AES256` |
 | SSE-KMS | 外部 KMS（含文件型实现） | 包装后的 DEK + `key_id` | `...: aws:kms` + `x-amz-server-side-encryption-aws-kms-key-id` |
-| SSE-C | 客户端每次请求携带 | **只存 HMAC 用于校验密钥正确性** | `x-amz-server-side-encryption-customer-*` |
+| SSE-C | 客户端每次请求携带 | HMAC 校验值 + 客户端钥包裹的每对象 DEK（v1.34.0 起；v1.33 及更早存量记录只存 HMAC、客户钥直作 AEK） | `x-amz-server-side-encryption-customer-*` |
 
 ### 8.2 行为
 
@@ -496,6 +496,14 @@ ARN 输入归一为名，对象响应回显用）；
 桶级默认加密（`PutBucketEncryption`）接受单条 SSE-S3/SSE-KMS 规则；显式 CMK 以
 `aws:kms:<name>` 存入 TEXT 列并由 GET 回显；SSE-C 拒绝；aetherupload 内部摄取不带加密
 （明文入盘，记档）。旧二进制遇到 CMK 对象/默认值/MPU kind 一律失败关闭（不 promise 滚动兼容）。
+
+**落地记录（v1.34.0，2026-12-27）**：SSE-C 改为每对象随机 DEK、用客户端钥 AES-256-GCM
+包裹后写入 `xl.meta`（`wrapped_dek_hex` 120hex，`key_id="sse-c"`），避免同一客户钥下
+8 字节随机 seed 的生日碰撞导致跨对象 nonce 复用；客户端钥本身仍不落盘。读侧以空
+`wrapped_dek_hex` 识别并兼容 v1.33 及更早的存量记录（客户端钥直作单元 AEK）。带非空
+wrapped 的 SSE-C 记录会被 ≤v1.33 的旧二进制按「三态不一致」拒绝解码（fail-closed），
+因此写入新的 SSE-C 对象后不能回退旧二进制；其他对象无影响。`for_write` 的
+`EncryptionRecord` 白名单（`meta.rs`）允许 SSE-C 使用空或 120hex wrapped。
 
 ---
 
@@ -890,6 +898,7 @@ JobTask { job_id, task_id, target(bucket,key[,version]), state, result_code, res
 | 上传记录 | `GET /api/v1/uploads`、`POST /api/v1/uploads/register` | M1 |
 | 用户策略 | `GET/POST /api/v1/users`、`/api/v1/policies` | M4 |
 | 生命周期 | `GET/PUT /api/v1/buckets/{b}/lifecycle` | M4 |
+| 桶策略 | `GET/PUT /api/v1/buckets/{b}/policy`（PUT JSON 对象全量替换；`null` 清除，v1.34.0） | M4/M8 |
 | 集群 | `GET /api/v1/cluster/status`、`/disks`、`/erasure-sets`、`/scrub` | M3/M4 |
 | 审计 | `GET /api/v1/audit`（`from/to/uid/op/bucket/key/decision` 过滤） | M4/M8 |
 | 复制 | `GET/PUT /api/v1/buckets/{b}/replication`、`GET /api/v1/remotes` | M6 |

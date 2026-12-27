@@ -58,14 +58,23 @@ export OSS_KAFKA_E2E_BROKERS="127.0.0.1:$PORT"
 export OSS_KAFKA_E2E_TOPIC="$TOPIC"
 export OSS_KAFKA_E2E_DB="$DB"
 
+run_phase() { # label test_name
+  local label=$1 test=$2 out
+  out=$(cargo test -p oss-server --test kafka_e2e "$test" -- --ignored --nocapture)
+  printf '%s\n' "$out"
+  # 必须确认真的跑了 1 个测试且通过：过滤改名/0 passed 不得判绿
+  printf '%s\n' "$out" | grep -q 'test result: ok\. 1 passed' || {
+    echo "FAIL: $label 未执行或失败（要求 test result: ok. 1 passed）" >&2
+    exit 1
+  }
+}
+
 echo "== 阶段 1：投递实收 + 字段断言（验收 ①）=="
-cargo test -p oss-server --test kafka_e2e phase1_broker_up_delivers -- --nocapture \
-  | grep -E "phase1|test result"
+run_phase "phase1" phase1_broker_up_delivers
 
 echo "== 阶段 2：停 broker → 事件积压（pending、永不 dead）=="
 docker stop "$NAME" >/dev/null
-cargo test -p oss-server --test kafka_e2e phase2_broker_down_buffers -- --nocapture \
-  | grep -E "phase2|test result"
+run_phase "phase2" phase2_broker_down_buffers
 
 echo "== 阶段 3：起 broker → 全部补投、不丢不重（验收 ②）=="
 docker start "$NAME" >/dev/null
@@ -74,7 +83,6 @@ wait_broker || {
   docker logs "$NAME" 2>&1 | tail -30 >&2 || true
   exit 2
 }
-cargo test -p oss-server --test kafka_e2e phase3_recover_replays_without_dupes -- --nocapture \
-  | grep -E "phase3|test result"
+run_phase "phase3" phase3_recover_replays_without_dupes
 
 echo "Kafka e2e 全部通过（① 实收字段 / ② 停机积压→追平不丢不重）"

@@ -1183,14 +1183,35 @@ impl Store {
         for p in v.effective_parts() {
             let path = dir.join(&p.uuid).join(format!("part.{}", p.part));
             match tokio::fs::read(&path).await {
-                Ok(b) => buf.extend_from_slice(&b),
+                Ok(b) => {
+                    // 分片实际长度必须与 meta 一致：截断/位翻转不得静默拼出错误字节
+                    if p.size != 0 && b.len() as u64 != p.size {
+                        return Err(Error::CorruptMeta(format!(
+                            "{bucket}/{key}: 旧 parts 分片 {} 长度 {} ≠ meta {}",
+                            p.part,
+                            b.len(),
+                            p.size
+                        )));
+                    }
+                    buf.extend_from_slice(&b);
+                }
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
                 Err(e) => return Err(e.into()),
             }
         }
         let b = match range {
             None => Bytes::from(buf),
-            Some(r) => Bytes::from(buf).slice(r.start as usize..r.end as usize),
+            Some(r) => {
+                let start = r.start as usize;
+                let end = r.end as usize;
+                if start > end || end > buf.len() {
+                    return Err(Error::CorruptMeta(format!(
+                        "{bucket}/{key}: 旧 parts 区间 {start}..{end} 越界（实际 {} 字节）",
+                        buf.len()
+                    )));
+                }
+                Bytes::from(buf).slice(start..end)
+            }
         };
         Ok(Some(b))
     }

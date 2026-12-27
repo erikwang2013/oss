@@ -435,6 +435,9 @@ SSE-KMS 的文件实现即「多钥目录」（`key-<n>.bin`，当前钥=最大 
 `KeyProvider` trait 预留。校验口径：ETag/MD5/SHA256 对**明文**、分片 CRC 对**密文**——
 协议语义不变（DEK 的包裹体 `wrapped` 与 `key_id` 落 `xl.meta`）。桶级默认加密已落地
 （2026-10-20，M8 缺口 7c：AES256/aws:kms，显式 CMK 400；PUT/MPU/Copy 套用桶默认值）。
+**v1.34.0 补充**：SSE-C 也使用每对象随机 DEK——DEK 由客户端钥 AES-256-GCM 包裹后写入
+`Version.encryption.wrapped_dek_hex`，客户端钥仍不落盘；v1.33 及更早的存量记录（空 wrapped、
+客户端钥直作单元 AEK）读侧继续兼容。旧二进制（≤v1.33）无法解码带 wrapped 的 SSE-C 记录。
 
 ### 7.7 Access Point 与 Object Lambda 的改写层（M8）
 

@@ -84,6 +84,7 @@ verify_anchors() { # version date
 	one "site/index.html tag link" site/index.html 'releases/tag/v([0-9]+\.[0-9]+\.[0-9]+)' "$v"
 	one "site/index.html tarball" site/index.html 'refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)\.tar\.gz' "$v"
 	one "site/index.html current version" site/index.html '<dd>v([0-9]+\.[0-9]+\.[0-9]+)（最新发布）</dd>' "$v"
+	one "site/index.html latest-release version" site/index.html '<dt>最新发布</dt><dd>v([0-9]+\.[0-9]+\.[0-9]+) ' "$v"
 	one "site/index.html download heading" site/index.html '<h2>下载 v([0-9]+\.[0-9]+\.[0-9]+)</h2>' "$v"
 	one "site/index.html release date" site/index.html '（([0-9]{4}-[0-9]{2}-[0-9]{2})）</dd>' "$d"
 	one "site/index.html proof version" site/index.html '<strong>v([0-9]+\.[0-9]+\.[0-9]+) [^<]*</strong><span>' "$v"
@@ -187,6 +188,7 @@ prepare_release() {
 	swap site/index.html 's{\Q<strong>v$o \E}{<strong>v$n } or die "index proof version: $ARGV\n"'
 	swap site/index.html 's{\Q<span>$od · \E}{<span>$nd · } or die "index proof date: $ARGV\n"'
 	swap site/index.html 's{\Q<dd>v$o（最新发布）</dd>\E}{<dd>v$n（最新发布）</dd>} or die "index current version: $ARGV\n"'
+	swap site/index.html 's{\Q<dt>最新发布</dt><dd>v$o \E}{<dt>最新发布</dt><dd>v$n } or die "index latest-release version: $ARGV\n"'
 	swap site/index.html 's{\Q（$od）</dd>\E}{（$nd）</dd>} or die "index release date: $ARGV\n"'
 	swap site/index.html 's{\Qreleases/tag/v$o\E}{releases/tag/v$n}g or die "index tag link: $ARGV\n"'
 	swap site/index.html 's{\Qrefs/tags/v$o.tar.gz\E}{refs/tags/v$n.tar.gz}g or die "index tarball: $ARGV\n"'

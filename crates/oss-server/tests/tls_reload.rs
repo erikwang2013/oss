@@ -233,7 +233,7 @@ async fn reload_hash_dedupe_and_one_second_throttle() {
     // 节流：窗口内重复触发合并，窗口过后恢复。
     assert!(tls.reload_throttled().is_some());
     assert!(tls.reload_throttled().is_none());
-    tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
+    tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
     assert!(tls.reload_throttled().is_some());
 }
 

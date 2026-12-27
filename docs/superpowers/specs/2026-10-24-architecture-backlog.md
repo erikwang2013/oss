@@ -138,6 +138,13 @@
 > v1.31.0 二进制执行 `control-migrate`；首次新写入后无反向写入器。本文历史章节中的 SQLite 与
 > `[cluster]`/`[stretch]` 表述仅适用于 v1.31 及更早版本。
 >
+> **v1.34.0 修复与安全加固**：SSE-C 改为每对象 DEK 由客户钥包裹（读侧兼容旧记录；旧二进制
+> ≤v1.33 无法解码新记录）；控制台全量替换页与加密弹窗加载门控、上传面板目标桶与失败复位、
+> 登出清缓存、错误展示、可访问性与深链修复；多盘 `write_meta` 0 翻转返回 `QuorumUnmet`、
+> 本地多盘翻转后目录 fsync、MPU 暂存保护、同 part `UploadPart` 并发串行化、展平键名超
+> 255 字节返回 400 `InvalidArgument`、fsck 修复计数修正、桶策略 `null` 清除；Docker 构建
+> 补 `vendor/`；`cluster-shrink`/`rebalance` 文档标注停用，集群数据面 commit 发送显式 flip 集。
+>
 > 基线：v1.17.0（2026-10-24），Wave2 切片见验收记录 §14（v1.20.0，2026-10-27）；非目标原文见
 > `docs/superpowers/specs/2026-10-23-capability-gaps-acceptance.md` §11.3。
 > 口径：每项给「现状证据 → 真正阻塞点 → 最小可行切片（MVP）→ 明确非目标 → 接口 →

@@ -4,15 +4,13 @@
 # control root is the only backend; sqlx and migrations are gone.
 #
 # Prereq: cargo build -p oss-server; aws-cli; curl; python3.
-# Usage: OSS_BIN=target/debug/oss-server tests/e2e_no_db.sh [--require-no-sqlite]
+# Usage: OSS_BIN=target/debug/oss-server tests/e2e_no_db.sh
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 cd "$HERE/.."
 BIN="${OSS_BIN:-$PWD/target/debug/oss-server}"
-STRICT="${STRICT_NO_DB:-0}"
 for arg in "$@"; do
   case "$arg" in
-    --require-no-sqlite) STRICT=1 ;;
     --help|-h) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "unknown argument: $arg" >&2; exit 2 ;;
   esac
@@ -70,7 +68,7 @@ console_post() { # port jwt path body
 
 echo "== environment =="
 echo "  binary=$BIN mtime=$(stat -c %y "$BIN" | cut -d. -f1)"
-echo "  mode=$([ "$STRICT" = 1 ] && echo strict-no-sqlite || echo default) host=$(uname -sr)"
+echo "  mode=no-db host=$(uname -sr)"
 
 echo "== 1. fresh empty-root startups: standalone, site, Raft =="
 P0=$(free_port)

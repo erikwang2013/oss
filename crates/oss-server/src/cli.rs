@@ -42,8 +42,9 @@ pub const USAGE: &str = "\
                  须全节点先升级（control_raw），并在本机 serve 停止、其余节点在线的维护
                  窗口执行；Indeterminate = 可能已提交，禁止假设回滚，排除波动后重跑核对
   cluster-shrink plan --to <target.toml> [--json]
-                 shrink 只读校验（全节点 maintenance）：逐 set 槽数/parity/容量/epoch+hash/
-                 退役节点 MPU 全通过才出计划；报告 .oss.sys/shrink/<old>-<new>-plan.json
+                 已停用：v1.32 移除 [cluster] 拓扑后无法新出计划（仅旧计划文件的
+                 apply/verify/commit/rollback 仍可用）；原功能为全节点 maintenance 只读校验，
+                 报告 .oss.sys/shrink/<old>-<new>-plan.json
   cluster-shrink apply --plan <plan.json> --yes [--json]
                  离线复制本机目标槽分片（全节点 maintenance；CRC 逐片校验、可续跑）
   cluster-shrink verify --plan <plan.json> [--json]
@@ -957,11 +958,9 @@ pub async fn run(
             Ok(0)
         }
         Command::ClusterShrinkPlan { to, json } => {
-            let cl = state
-                .cfg
-                .cluster
-                .as_ref()
-                .ok_or("cluster-shrink plan 需要 [cluster] 拓扑（单机→多节点须重新灌入）")?;
+            let cl = state.cfg.cluster.as_ref().ok_or(
+                "cluster-shrink plan 已停用：v1.32 移除 [cluster]/[stretch] 拓扑；如需缩容请在 v1.31 及更早版本完成",
+            )?;
             let ec = xl_store::store::ec::EcConfig {
                 data: state.cfg.ec.data,
                 parity: state.cfg.ec.parity,

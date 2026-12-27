@@ -72,7 +72,7 @@ fn gcm(key: &[u8; KEY_LEN]) -> Aes256Gcm {
 }
 
 /// AES-256-GCM wrap：nonce 全随机，独立于任何对象状态（同一 DEK 重复 wrap 也不同文）。
-fn wrap_with(master: &[u8; KEY_LEN], dek: &[u8; KEY_LEN]) -> Result<Vec<u8>> {
+pub(crate) fn wrap_with(master: &[u8; KEY_LEN], dek: &[u8; KEY_LEN]) -> Result<Vec<u8>> {
     let nonce = Aes256Gcm::generate_nonce(&mut OsRng);
     let ct = gcm(master)
         .encrypt(&nonce, dek.as_slice())
@@ -83,7 +83,7 @@ fn wrap_with(master: &[u8; KEY_LEN], dek: &[u8; KEY_LEN]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-fn unwrap_with(master: &[u8; KEY_LEN], wrapped: &[u8]) -> Result<[u8; KEY_LEN]> {
+pub(crate) fn unwrap_with(master: &[u8; KEY_LEN], wrapped: &[u8]) -> Result<[u8; KEY_LEN]> {
     if wrapped.len() != WRAPPED_LEN {
         return Err(Error::Crypto(format!(
             "wrapped 长度非法：{}（应 {WRAPPED_LEN}）",

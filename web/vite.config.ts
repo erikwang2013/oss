@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react'
 // 用 vite 的 defineConfig + 三斜线引用在 tsc -b 下会报 TS2769（poolOptions 不存在）
 import { defineConfig } from 'vitest/config'
 
-const backend = 'http://127.0.0.1:9000'
+// 端口可用 OSS_API_PORT 覆盖（Playwright 配置会注入；默认 9000 与本机开发一致）
+const backend = `http://127.0.0.1:${process.env.OSS_API_PORT ?? 9000}`
 
 // https://vite.dev/config/
 export default defineConfig({

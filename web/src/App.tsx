@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, createBrowserRouter } from 'react-router-dom'
-import { Avatar, Dropdown, Flex, Layout, Menu, Spin, Tag, Typography } from 'antd'
+import { Avatar, Button, Dropdown, Flex, Layout, Menu, Spin, Tag, Typography } from 'antd'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   ApiOutlined,
@@ -19,6 +19,7 @@ import {
 } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { api, getToken, setToken, type Me } from './api'
+import { queryClient } from './queryClient'
 import Mascot from './Mascot'
 import Login from './pages/Login'
 // 路由级懒加载：外壳/登录常驻主包，各页面按路由动态 import 拆包
@@ -57,12 +58,19 @@ function Shell() {
 
   const logout = () => {
     setToken(null) // localStorage 与 cookie 同清（api.ts 的 setToken 契约）
+    queryClient.clear() // 清空上一用户的缓存（身份/菜单/业务列表），避免共享浏览器串号
     nav('/login', { replace: true })
   }
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Layout.Sider theme="light" width={216} style={{ borderRight: '1px solid #eef1f5' }}>
+      <Layout.Sider
+        theme="light"
+        width={216}
+        breakpoint="lg"
+        collapsedWidth={0}
+        style={{ borderRight: '1px solid #eef1f5' }}
+      >
         {/* 侧栏品牌位：吉祥物当 logo（导航项本身保留语义图标——14px 的小脸认不出来） */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 20px 10px' }}>
           <Mascot mood="smile" size={32} alt="OSS 控制台" />
@@ -111,6 +119,7 @@ function Shell() {
         >
           <Dropdown
             placement="bottomRight"
+            trigger={['click']}
             menu={{
               items: [
                 {
@@ -127,13 +136,20 @@ function Shell() {
               ],
             }}
           >
-            <Flex align="center" gap={8} style={{ cursor: 'pointer', paddingInline: 4 }}>
-              <Avatar size={30} style={{ background: '#3b82f6' }} icon={me ? undefined : <UserOutlined />}>
-                {me?.username?.[0]?.toUpperCase()}
-              </Avatar>
-              <span style={{ fontWeight: 500 }}>{me?.username ?? ''}</span>
-              {me?.is_admin && <Tag color="gold" style={{ marginInlineEnd: 0 }}>管理员</Tag>}
-            </Flex>
+            <Button
+              type="text"
+              aria-label="账号菜单"
+              aria-haspopup="menu"
+              style={{ height: 'auto', paddingInline: 4 }}
+            >
+              <Flex align="center" gap={8}>
+                <Avatar size={30} style={{ background: '#3b82f6' }} icon={me ? undefined : <UserOutlined />}>
+                  {me?.username?.[0]?.toUpperCase()}
+                </Avatar>
+                <span style={{ fontWeight: 500 }}>{me?.username ?? ''}</span>
+                {me?.is_admin && <Tag color="gold" style={{ marginInlineEnd: 0 }}>管理员</Tag>}
+              </Flex>
+            </Button>
           </Dropdown>
         </Layout.Header>
         <Layout.Content style={{ padding: 24 }}>
@@ -152,7 +168,8 @@ function Shell() {
 
 // oxlint-disable-next-line react/only-export-components
 function RequireAuth() {
-  if (!getToken()) return <Navigate to="/login" replace />
+  const location = useLocation()
+  if (!getToken()) return <Navigate to="/login" replace state={{ from: location }} />
   return <Shell />
 }
 

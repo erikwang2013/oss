@@ -524,8 +524,9 @@ impl XlMeta {
                 )));
             }
             // M5 切片 2/3：加密记录白名单校验（信任边界；存量对象无此字段 = 明文，零回归）。
-            // 三态一致性（切片 3）：key_id="sse-c" ⟺ wrapped 空 ⟺ sse_c_key_md5 在；其余形态 ⟺
-            // wrapped 120hex ⟺ sse_c_key_md5 无（切片 2 的「空 wrapped 预留」形态在 SSE-C 定义后收编）。
+            // 三态一致性（切片 3）：key_id="sse-c" ⟺ sse_c_key_md5 在，且 wrapped 为
+            // 空（v1.33 及更早：客户钥直作 AEK）或 120hex（每对象 DEK 由客户钥包裹）；
+            // 其余形态 ⟺ wrapped 120hex ⟺ sse_c_key_md5 无。
             if let Some(enc) = &v.encryption {
                 if enc.algorithm != crate::crypto::ALGO {
                     return Err(Error::CorruptMeta(format!(
@@ -552,7 +553,10 @@ impl XlMeta {
                     enc.kms_key_id.is_none()
                 };
                 let wrapped_ok = if is_ssec {
+                    // 空 = v1.33 及更早（客户钥直作 AEK）；120hex = 每对象 DEK 由客户钥包裹
                     enc.wrapped_dek_hex.is_empty()
+                        || (enc.wrapped_dek_hex.len() == 120
+                            && enc.wrapped_dek_hex.bytes().all(|b| b.is_ascii_hexdigit()))
                 } else {
                     enc.wrapped_dek_hex.len() == 120
                         && enc.wrapped_dek_hex.bytes().all(|b| b.is_ascii_hexdigit())

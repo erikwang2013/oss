@@ -18,6 +18,8 @@ export default function Users() {
   const qc = useQueryClient()
   const [creating, setCreating] = useState(false)
   const [newUser, setNewUser] = useState({ username: '', password: '' })
+  const [page, setPage] = useState(1)
+  const [createdName, setCreatedName] = useState<string | null>(null)
   // 权限编辑：null = 关闭；否则承载目标用户与逐桶勾选状态
   const [editing, setEditing] = useState<{ user: UserRow; perms: Record<string, Permission> } | null>(null)
 
@@ -37,9 +39,18 @@ export default function Users() {
   const create = useMutation({
     mutationFn: (u: { username: string; password: string }) =>
       api('/api/v1/users', { method: 'POST', body: JSON.stringify(u) }),
-    onSuccess: () => { message.success('已创建'); setCreating(false); invalidate() },
+    onSuccess: (_r, v) => {
+      message.success('已创建')
+      setCreating(false)
+      setCreatedName(v.username)
+      invalidate()
+    },
     onError: (e: Error) => message.error(e.message),
   })
+
+  const PAGE_SIZE = 10
+  const focusIndex = createdName ? users.findIndex((u) => u.username === createdName) : -1
+  const currentPage = focusIndex >= 0 ? Math.floor(focusIndex / PAGE_SIZE) + 1 : page
 
   const remove = useMutation({
     mutationFn: (id: number) => api(`/api/v1/users/${id}`, { method: 'DELETE' }),
@@ -101,6 +112,16 @@ export default function Users() {
           rowKey="id"
           loading={isLoading}
           dataSource={users}
+          scroll={{ x: 'max-content' }}
+          pagination={{
+            current: currentPage,
+            pageSize: PAGE_SIZE,
+            showSizeChanger: false,
+            onChange: (p) => {
+              setPage(p)
+              setCreatedName(null)
+            },
+          }}
           columns={[
             {
               title: '用户名',
@@ -173,6 +194,7 @@ export default function Users() {
           value={newUser.username}
           onChange={(e) => setNewUser((s) => ({ ...s, username: e.target.value }))}
           placeholder="用户名"
+          aria-label="用户名"
           autoFocus
           style={{ marginBottom: 12 }}
         />
@@ -180,6 +202,7 @@ export default function Users() {
           value={newUser.password}
           onChange={(e) => setNewUser((s) => ({ ...s, password: e.target.value }))}
           placeholder="口令（至少 8 位）"
+          aria-label="口令"
         />
       </Modal>
       <Modal
@@ -205,21 +228,33 @@ export default function Users() {
               title: '读',
               width: 80,
               render: (_: unknown, p: Permission) => (
-                <Checkbox checked={p.read} onChange={(e) => toggle(p.bucket, 'read', e.target.checked)} />
+                <Checkbox
+                  checked={p.read}
+                  aria-label={`${p.bucket} 读权限`}
+                  onChange={(e) => toggle(p.bucket, 'read', e.target.checked)}
+                />
               ),
             },
             {
               title: '写',
               width: 80,
               render: (_: unknown, p: Permission) => (
-                <Checkbox checked={p.write} onChange={(e) => toggle(p.bucket, 'write', e.target.checked)} />
+                <Checkbox
+                  checked={p.write}
+                  aria-label={`${p.bucket} 写权限`}
+                  onChange={(e) => toggle(p.bucket, 'write', e.target.checked)}
+                />
               ),
             },
             {
               title: '删',
               width: 80,
               render: (_: unknown, p: Permission) => (
-                <Checkbox checked={p.delete} onChange={(e) => toggle(p.bucket, 'delete', e.target.checked)} />
+                <Checkbox
+                  checked={p.delete}
+                  aria-label={`${p.bucket} 删权限`}
+                  onChange={(e) => toggle(p.bucket, 'delete', e.target.checked)}
+                />
               ),
             },
           ]}

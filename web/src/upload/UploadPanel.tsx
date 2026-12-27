@@ -17,7 +17,8 @@ export default function UploadPanel({
 }) {
   const { message } = App.useApp()
   const qc = useQueryClient()
-  const [group, setGroup] = useState('file')
+  // null = 未手选：优先选映射到当前浏览桶的分组，避免「上传到 images 却落到 files」
+  const [group, setGroup] = useState<string | null>(null)
   const [last, setLast] = useState<UploadOutcome | null>(null)
   // 上传中禁用再选。复位点：onFinished（成功）、start 同步抛错、面板关闭；
   // 库对硬失败（如 preprocess 报错）不回调也不回调错误，只往 #aetherupload-output 写文案，
@@ -41,7 +42,12 @@ export default function UploadPanel({
     refetchInterval: 3000,
   })
 
-  const { start } = useUpload({
+  // 目标分组/桶由选择推导：上传实际按「分组 → 桶」路由，不是当前浏览桶
+  const targetGroup =
+    group ?? groups.find((g) => g.bucket === bucket)?.group ?? groups[0]?.group ?? 'file'
+  const targetBucket = groups.find((g) => g.group === targetGroup)?.bucket
+
+  const { start, cancel } = useUpload({
     onFinished: async (outcome) => {
       setBusy(false) // 先复位：后面的 register 上报失败也不影响
       // 脚本成功后会给 input 置 disabled（aetherupload-all.js 227/327 行）；不清掉的话
@@ -62,8 +68,17 @@ export default function UploadPanel({
           message.warning('上传记录登记失败（对象本身已入库）')
         })
       }
-      qc.invalidateQueries({ queryKey: ['objects', bucket] })
+      // 失效真正落点的桶（分组映射的桶），另外当前桶有变化也顺便刷新
+      if (targetBucket) qc.invalidateQueries({ queryKey: ['objects', targetBucket] })
+      if (targetBucket !== bucket) qc.invalidateQueries({ queryKey: ['objects', bucket] })
       qc.invalidateQueries({ queryKey: ['uploads'] })
+    },
+    onFailed: () => {
+      // 脚本对硬失败（超大/403/网络）不回调 success：复位按钮并归还 XHR 包装
+      setBusy(false)
+      fileRef.current?.removeAttribute('disabled')
+      setLast(null)
+      message.error('上传失败，请查看下方提示')
     },
   })
 
@@ -75,7 +90,7 @@ export default function UploadPanel({
     setLast(null)
     setBusy(true)
     try {
-      start(input, group)
+      start(input, targetGroup)
     } catch (err) {
       setBusy(false) // 同步抛错（如脚本未加载）不能让按钮永久禁用
       throw err
@@ -84,17 +99,26 @@ export default function UploadPanel({
   }
 
   const close = () => {
-    setBusy(false) // 硬失败没有回调，关闭面板兜底复位
+    cancel() // 丢弃在途上传回调并中止请求
+    setBusy(false)
     onClose()
   }
 
   return (
-    <Modal title={`上传到 ${bucket}`} open={open} onCancel={close} footer={null} width={640} destroyOnHidden>
+    <Modal
+      title={`上传到 ${targetBucket ?? bucket}`}
+      open={open}
+      onCancel={close}
+      footer={null}
+      width={640}
+      destroyOnHidden
+    >
       <Space direction="vertical" style={{ width: '100%' }} size="middle">
         <Space>
           <Select
-            value={group}
+            value={targetGroup}
             onChange={setGroup}
+            aria-label="上传分组"
             style={{ width: 280 }}
             options={groups.map((g) => ({
               value: g.group,
@@ -130,7 +154,7 @@ export default function UploadPanel({
               style={{ height: '100%', width: '0%', background: '#3b82f6', transition: 'width .2s' }}
             />
           </div>
-          <div id="aetherupload-output" style={{ minHeight: 22, color: '#666', marginTop: 8 }} />
+          <div id="aetherupload-output" role="status" aria-live="polite" style={{ minHeight: 22, color: '#666', marginTop: 8 }} />
           <input id="aetherupload-savedpath" type="hidden" />
         </div>
 
@@ -148,7 +172,7 @@ export default function UploadPanel({
         )}
         <Typography.Text type="secondary">
           断网/弱网时脚本会自动重试当前分块（服务端对重发分块幂等），进度条会继续推进——这就是断线续传。
-          M1 的续传限于同一页面会话：刷新页面后需重新上传。
+          续传限于同一页面会话：刷新页面后需重新上传。
         </Typography.Text>
 
         <Table

@@ -99,7 +99,7 @@ no_db_fds() { # pid
 # No SQLite database files of any name under a node directory.
 no_db_files() { # dir
   local hits
-  hits=$(find "$1" \( -name '*.db' -o -name '*.db-wal' -o -name '*.db-shm' -o -name '*.db-journal' \) -print 2>/dev/null)
+  hits=$(find "$1" \( -name '*.db*' -o -name '*.sqlite*' \) -print 2>/dev/null)
   if [ -n "$hits" ]; then
     printf '%s\n' "$hits" >&2
     return 1

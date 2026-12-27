@@ -1124,8 +1124,30 @@ async fn put_policy(
     if body.len() > 64 * 1024 {
         return (StatusCode::BAD_REQUEST, "策略过大（≤64KiB）").into_response();
     }
-    // 顶层必须为对象（serde 的位置形式会把裸 `[]`/`[...]` 吞成「空/错位策略」）
+    // 顶层必须为对象（serde 的位置形式会把裸 `[]`/`[...]` 吞成「空/错位策略」）；
+    // 例外：null = 清除策略（与控制台「留空保存为 null」及 GetBucketPolicy 的 null 对称）
     match serde_json::from_str::<serde_json::Value>(&body) {
+        Ok(serde_json::Value::Null) => {
+            if state.control.is_raft() {
+                return control_write_status(
+                    state
+                        .control
+                        .write(crate::raft::ControlCommand::BucketDeletePolicy { bucket })
+                        .await,
+                    "policy 删除冲突",
+                );
+            }
+            return match state.db.clear_bucket_policy(&bucket).await {
+                Ok(()) => StatusCode::NO_CONTENT.into_response(),
+                Err(e) => {
+                    if let Some(r) = site_conflict(&e) {
+                        return r;
+                    }
+                    tracing::error!(error = %e, "清桶策略失败");
+                    internal_error()
+                }
+            };
+        }
         Ok(v) if v.is_object() => {}
         Ok(_) => return (StatusCode::BAD_REQUEST, "策略顶层必须是对象").into_response(),
         Err(e) => {
