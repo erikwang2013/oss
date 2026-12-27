@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
+readme.workspace = true
 description = "S3 protocol layer for the oss object store: SigV4, bucket policies, SSE, access points and Object Lambda"
 keywords = ["s3", "object-storage", "s3s", "auth"]
 

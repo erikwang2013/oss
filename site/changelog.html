@@ -129,7 +129,7 @@
               <summary><strong>v1.34.1</strong><time datetime="2026-12-28">2026-12-28</time><span>crates.io 发布元数据 · 文档与站点同步</span></summary>
               <div class="entry-body">
                 <ul>
-                  <li><strong>crates.io 发布</strong>：三个 crate 补齐 <code>description</code>/<code>repository</code>/<code>homepage</code>/<code>keywords</code> 元数据；workspace 中 <code>xl-store</code>/<code>xl-s3</code> 路径依赖带版本号（<code>cargo publish</code> 改写为 registry 版本），发布脚本同步并校验这两处版本锚点。</li>
+                  <li><strong>crates.io 发布</strong>：三个 crate 补齐 <code>description</code>/<code>repository</code>/<code>homepage</code>/<code>keywords</code> 元数据；workspace 中 <code>xl-store</code>/<code>xl-s3</code> 路径依赖带版本号（<code>cargo publish</code> 改写为 registry 版本），发布脚本同步并校验这两处版本锚点；workspace `readme` 继承把根 README.md 打进三个 crate 包内，crates.io 页面展示 README。</li>
                   <li><strong>文档与站点</strong>：README/README.en、安装页与站点补充 crates.io 安装方式（<code>cargo install oss-server --locked</code>）；割接 runbook 等开发文档链接改指 <code>dev</code> 分支；版本号、变更日志与社交预览同步到 v1.34.1。</li>
                   <li><strong>修复</strong>：<code>release.sh prepare</code> 兼容 workspace 依赖行 <code>}</code> 前可选空白，恢复版本号自动递增。</li>
                   <li><strong>验证</strong>：<code>scripts/release.sh check 1.34.1 2026-12-28</code>、<code>scripts/check_no_db.sh</code>、<code>cargo metadata --offline --locked</code> 通过；无 Rust/web 源码改动，未重跑全量构建与测试。</li>

@@ -8,6 +8,7 @@ rust-version = "1.96"
 license = "Apache-2.0"
 repository = "https://github.com/erikwang2013/oss"
 homepage = "https://oss.erik.xyz"
+readme = "README.md"
 
 [workspace.dependencies]
 # version 供 crates.io 发布（cargo publish 把 path 依赖改写为 registry 版本）；发布脚本同步这两处版本号。

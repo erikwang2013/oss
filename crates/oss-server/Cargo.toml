@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
+readme.workspace = true
 description = "S3-compatible distributed object storage server (control plane, console API, Raft, jobs)"
 keywords = ["s3", "object-storage", "minio", "server", "raft"]
 

@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
+readme.workspace = true
 description = "Object storage kernel: xl.meta, erasure coding 8+4, quorum commit, encryption and object locks"
 keywords = ["s3", "object-storage", "erasure-coding", "storage"]
 
