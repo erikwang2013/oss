@@ -8,9 +8,9 @@
     <meta name="author" content="艾瑞可 Erik">
     <meta property="og:locale" content="zh_CN">
     <meta name="color-scheme" content="light dark">
-    <title>安装 oss（吞吞）| Docker 与源码构建</title>
-    <meta name="description" content="oss（吞吞）安装文档：Docker Compose 一键启动、Rust 源码构建、首次管理员初始化、创建访问密钥、连接 aws-cli、配置全链路 TLS 与停写蓝绿/特性级别升级。">
-    <meta name="keywords" content="oss 安装,Docker Compose,Rust 对象存储,S3 服务端,吞吞,TLS,Raft,停写蓝绿升级">
+    <title>安装 oss（吞吞）| Docker、Crates.io 与源码构建</title>
+    <meta name="description" content="oss（吞吞）安装文档：Docker Compose 一键启动、crates.io 安装、Rust 源码构建、首次管理员初始化、创建访问密钥、连接 aws-cli、配置全链路 TLS 与停写蓝绿/特性级别升级。">
+    <meta name="keywords" content="oss 安装,Docker Compose,crates.io,cargo install,Rust 对象存储,S3 服务端,吞吞,TLS,Raft,停写蓝绿升级">
     <link rel="canonical" href="https://oss.erik.xyz/install.html">
     <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
@@ -18,12 +18,12 @@
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="oss（吞吞）">
     <meta property="og:title" content="安装 oss（吞吞）">
-    <meta property="og:description" content="Docker Compose 与源码构建两条安装路径，含首次启动、S3 客户端连接、TLS 与停写蓝绿升级。">
+    <meta property="og:description" content="Docker Compose、crates.io 与源码构建三条安装路径，含首次启动、S3 客户端连接、TLS 与停写蓝绿升级。">
     <meta property="og:url" content="https://oss.erik.xyz/install.html">
     <meta property="og:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="安装 oss（吞吞）| Docker 与源码构建">
-    <meta name="twitter:description" content="Docker Compose 与源码构建两条安装路径，含首次启动、S3 客户端连接、TLS 与停写蓝绿升级。">
+    <meta name="twitter:title" content="安装 oss（吞吞）| Docker、Crates.io 与源码构建">
+    <meta name="twitter:description" content="Docker Compose、crates.io 与源码构建三条安装路径，含首次启动、S3 客户端连接、TLS 与停写蓝绿升级。">
     <meta name="twitter:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
     <link rel="stylesheet" href="assets/css/site.css">
     <noscript><style>[data-reveal]{opacity:1;transform:none}</style></noscript>
@@ -62,7 +62,7 @@
         <a href="usage.html">使用</a>
         <a href="api.html">API 文档</a>
         <a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">下载 v1.34.0</a>
+        <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">下载 v1.34.1</a>
       </nav>
     </header>
     <div id="top-sentinel" aria-hidden="true"></div>
@@ -71,7 +71,7 @@
       <div class="doc-hero">
         <div class="wrap">
           <h1>安装吞吞</h1>
-          <p>两条路径：Docker Compose 最快，源码构建适合改代码和单机调试。首次启动会自动创建数据目录、暂存目录与管理员账号。</p>
+          <p>三条路径：Docker Compose 最快，crates.io 可直接 <code>cargo install</code>，源码构建适合改代码和单机调试。首次启动会自动创建数据目录、暂存目录与管理员账号。</p>
         </div>
       </div>
 
@@ -79,6 +79,7 @@
         <aside class="doc-nav" aria-label="本页目录">
           <a href="#requirements">环境要求</a>
           <a href="#docker">Docker Compose</a>
+          <a href="#crates">Crates.io</a>
           <a href="#source">源码构建</a>
           <a href="#first-run">首次启动</a>
           <a href="#access-key">创建访问密钥</a>
@@ -93,7 +94,7 @@
           <p>服务端是单个 Rust 二进制，控制元数据落在对象控制根 <code>&lt;data_dir&gt;/.oss.sys/control/</code>，本地运行态在 <code>&lt;data_dir&gt;/.oss.sys/local/</code>；v1.32.0 起不再使用 SQLite。生产部署建议 Linux x86_64 或 arm64，至少 2 GB 内存，数据盘按业务容量准备。</p>
           <ul>
             <li>Docker 路径：Docker Engine 与 Compose v2。</li>
-            <li>源码路径：Rust 1.96 或更新版本，以及 protoc。</li>
+            <li>源码 / crates.io 路径：Rust 1.96 或更新版本，以及 protoc。</li>
             <li>客户端：aws-cli、rclone 或任意支持自定义 endpoint 的 S3 SDK。</li>
           </ul>
 
@@ -111,6 +112,17 @@ cat docker/secrets/generated.env</code></pre>
           <div class="callout">
             <img src="assets/img/pet/knock.svg" data-static="assets/img/pet/static/knock.png" width="360" height="400" alt="" decoding="async">
             <p>默认端口：S3 与控制面在 <code>9000</code>，控制台在 <code>8080</code>。配置文件只读挂载自 <code>docker/oss.toml</code>，改完重启容器即可。</p>
+          </div>
+
+          <h2 id="crates">Crates.io</h2>
+          <p>三个 crate 已发布到 crates.io：<a href="https://crates.io/crates/oss-server" target="_blank" rel="noopener">oss-server</a>、<a href="https://crates.io/crates/xl-s3" target="_blank" rel="noopener">xl-s3</a>、<a href="https://crates.io/crates/xl-store" target="_blank" rel="noopener">xl-store</a>。需要 Rust 1.96+ 与 protoc（ecat 构建期生成 gRPC 类型）。</p>
+          <div class="code-card">
+            <div class="code-head"><span>终端</span><button class="copy-btn" type="button" data-copy="#code-install-crates">复制</button></div>
+            <pre><code id="code-install-crates">cargo install oss-server --locked
+
+OSS_ADMIN_USER=admin \
+OSS_ADMIN_PASSWORD='change-me-please' \
+oss-server serve</code></pre>
           </div>
 
           <h2 id="source">源码构建</h2>
@@ -207,13 +219,13 @@ ca_cert = "/etc/oss/ca.crt"</code></pre>
           </div>
           <p>v1.32.0 起静态 <code>[cluster]</code>/<code>[stretch]</code> 拓扑配置移除，多站点与 Raft 只使用 <code>[site]</code> + <code>[raft]</code>；Raft 日志/元数据/快照落在 <code>&lt;raft.db_path&gt;.d/</code>。完整的节点拓扑、witness、sync 写语义、cutover 与 force recovery 步骤在 <a href="https://github.com/erikwang2013/oss#readme" target="_blank" rel="noopener">README</a> 的强一致章节（随发布同步）。</p>
           <p>控制面 feature level 的激活需先全集群同版本，激活后不可回滚到旧版。数据面自 v1.19.0 起提供 DP-1 混版门控：节点宣告 wire/epoch/hash，不兼容对端 fail-closed，ListObjects V1 与 ListMultipartUploads 会带降级头。v1.20.1 新增软配额命令（level-3），混版窗口内使用 `PUT /accounts/{id}/soft-quota` 前需先升级全部节点。生产升级按 README「升级与回滚」的停写蓝绿流程执行：先用 <code>scripts/mpu-drain.sh</code> 排空 MPU，冷备数据目录与控制状态（<code>.oss.sys</code> 与 <code>&lt;raft.db_path&gt;.d/</code>），再在原数据目录启动新二进制；回滚只在未发生新格式/CMK 写入时有效。CMK 激活是不归点：v1.28 起离线 `cmk rewrap --to-legacy sse-s3|sse-kms --apply` 可把对象逐版本全量重加密回 pre-CMK provider（仅 standalone；多站点/Raft（`[site]`/`[raft]`）部署的离线 rewrap 会拒绝，meta-only 降级仍不可能）——详见 README「升级与回滚」。Level C 只读排空用顶层 `read_only = true`；JWT 轮换用 `jwt_previous_secrets`。feature 9 严格硬配额是 opt-in：`[quota].strict = true`（或 `OSS_ACCOUNT_QUOTA_STRICT=1`），Raft 模式要求 `[raft].feature_level = 9` 且全 peer 生效 9；账本随 OSSCTL3 快照，level <9 快照不会清空已有账本。升级步骤与自动拒绝条件以 README 为准（随发布同步）。v1.34.0 起新写入的 SSE-C 对象在 <code>xl.meta</code> 记录客户端钥包裹的每对象 DEK（旧二进制 ≤v1.33 无法解码这类记录，写入后不可回退；新二进制兼容读旧记录）。</p>
-          <p><strong>v1.32.0 的 SQLite 移除是停全部节点的一次性单向割接，不是停写蓝绿。</strong>冷备 <code>oss.db</code>/<code>raft.db</code>/数据盘并记录 sha256；从 v1.31.0 Release 下载归档的 <a href="https://github.com/erikwang2013/oss/releases/download/v1.31.0/oss-server-v1.31.0-linux-x86_64"><code>oss-server-v1.31.0-linux-x86_64</code></a>（sha256 <code>fc2ea96fd0eb1777724da7b9ad07b4ad6520da7373bc9780099d8a211560b1ae</code>），每节点先 <code>control-migrate --from &lt;oss.db&gt; --state-dir &lt;data_dir&gt; --raft-db &lt;raft.db&gt; --dry-run</code>，核对报告后再 <code>--apply</code>；校验源库字节未变、对象根与 <code>&lt;raft.db_path&gt;.d/</code> 已生成，启动 v1.32 二进制并完成 auth/console/S3/site/snapshot 冒烟。首次新写入后没有反向写入器：回滚只能在首次写入前恢复备份与旧二进制；之后只能恢复备份并接受割接后的写入丢失。完整步骤见 <a href="https://github.com/erikwang2013/oss/blob/main/docs/superpowers/runbooks/2026-11-05-object-control-cutover.md">割接 runbook</a>。</p>
+          <p><strong>v1.32.0 的 SQLite 移除是停全部节点的一次性单向割接，不是停写蓝绿。</strong>冷备 <code>oss.db</code>/<code>raft.db</code>/数据盘并记录 sha256；从 v1.31.0 Release 下载归档的 <a href="https://github.com/erikwang2013/oss/releases/download/v1.31.0/oss-server-v1.31.0-linux-x86_64"><code>oss-server-v1.31.0-linux-x86_64</code></a>（sha256 <code>fc2ea96fd0eb1777724da7b9ad07b4ad6520da7373bc9780099d8a211560b1ae</code>），每节点先 <code>control-migrate --from &lt;oss.db&gt; --state-dir &lt;data_dir&gt; --raft-db &lt;raft.db&gt; --dry-run</code>，核对报告后再 <code>--apply</code>；校验源库字节未变、对象根与 <code>&lt;raft.db_path&gt;.d/</code> 已生成，启动 v1.32 二进制并完成 auth/console/S3/site/snapshot 冒烟。首次新写入后没有反向写入器：回滚只能在首次写入前恢复备份与旧二进制；之后只能恢复备份并接受割接后的写入丢失。完整步骤见 <a href="https://github.com/erikwang2013/oss/blob/dev/docs/superpowers/runbooks/2026-11-05-object-control-cutover.md">割接 runbook</a>。</p>
 
           <h2 id="download">下载与版本</h2>
-          <p>当前 Release 提供源码归档；除 v1.32.0 割接专用的归档二进制外，没有通用预编译包。推荐 Docker Compose 或按本文源码构建。当前最新发布 v1.34.0；v1.20.0 的源码归档因 <code>Cargo.lock</code> 错误（<code>either</code> 被标为 1.20.0）无法构建，请使用 v1.34.0（或 v1.27.0）。v1.32.0 割接需同时获取 v1.31.0 Release 的 <code>oss-server-v1.31.0-linux-x86_64</code> 并按上面的 runbook 校验 sha256。</p>
+          <p>当前 Release 提供源码归档；除 v1.32.0 割接专用的归档二进制外，没有通用预编译包。推荐 Docker Compose、crates.io 安装或按本文源码构建。当前最新发布 v1.34.1；v1.20.0 的源码归档因 <code>Cargo.lock</code> 错误（<code>either</code> 被标为 1.20.0）无法构建，请使用 v1.34.1（或 v1.27.0）。v1.32.0 割接需同时获取 v1.31.0 Release 的 <code>oss-server-v1.31.0-linux-x86_64</code> 并按上面的 runbook 校验 sha256。</p>
           <p>
-            <a class="btn btn-primary" href="https://github.com/erikwang2013/oss/releases/tag/v1.34.0" target="_blank" rel="noopener">打开 v1.34.0 Release</a>
-            <a class="btn btn-ghost" href="https://github.com/erikwang2013/oss/archive/refs/tags/v1.34.0.tar.gz" target="_blank" rel="noopener">下载源码包</a>
+            <a class="btn btn-primary" href="https://github.com/erikwang2013/oss/releases/tag/v1.34.1" target="_blank" rel="noopener">打开 v1.34.1 Release</a>
+            <a class="btn btn-ghost" href="https://github.com/erikwang2013/oss/archive/refs/tags/v1.34.1.tar.gz" target="_blank" rel="noopener">下载源码包</a>
             <a class="btn btn-ghost" href="changelog.html">版本日志</a>
           </p>
         </article>
@@ -225,7 +237,7 @@ ca_cert = "/etc/oss/ca.crt"</code></pre>
         <div class="footer-brand">
           <img src="assets/img/pet/smile.svg" data-static="assets/img/pet/static/smile.png" width="360" height="400" alt="" decoding="async">
           <p>吞吞（oss）：Rust 编写的 S3 兼容分布式对象存储。把对象吞进桶里，也把一致性守住。</p>
-          <p class="footer-meta">Apache-2.0 · Rust 2024 · v1.34.0</p>
+          <p class="footer-meta">Apache-2.0 · Rust 2024 · v1.34.1</p>
         </div>
         <div class="footer-links">
           <h2>文档</h2>

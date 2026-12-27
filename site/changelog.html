@@ -9,7 +9,7 @@
     <meta property="og:locale" content="zh_CN">
     <meta name="color-scheme" content="light dark">
     <title>版本日志 | oss（吞吞）</title>
-    <meta name="description" content="oss（吞吞）版本日志：从 v1.0.0 到 v1.34.0，记录 v1.34.0 的控制台与存储加固、SSE-C 每对象 DEK，以及 v1.32.0 的 SQLite 移除；包含各阶段的功能迭代、修复与验收记录。">
+    <meta name="description" content="oss（吞吞）版本日志：从 v1.0.0 到 v1.34.1，记录 v1.34.1 的 crates.io 发布元数据与文档同步、v1.34.0 的控制台与存储加固、SSE-C 每对象 DEK，以及 v1.32.0 的 SQLite 移除；包含各阶段的功能迭代、修复与验收记录。">
     <meta name="keywords" content="oss 版本日志,吞吞 release,S3 对象存储更新,Rust 对象存储,TLS,停写蓝绿升级,只读排空,JWT 轮换">
     <link rel="canonical" href="https://oss.erik.xyz/changelog.html">
     <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -18,12 +18,12 @@
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="oss（吞吞）">
     <meta property="og:title" content="版本日志 | oss（吞吞）">
-    <meta property="og:description" content="从单盘到 3-voter 强一致，再到 v1.34.0 的控制台与存储加固；SSE-C 每对象 DEK、v1.32.0 已移除 SQLite。oss 的完整版本历史与最新变更。">
+    <meta property="og:description" content="从单盘到 3-voter 强一致，再到 v1.34.1 的 crates.io 发布元数据与文档同步；SSE-C 每对象 DEK、v1.32.0 已移除 SQLite。oss 的完整版本历史与最新变更。">
     <meta property="og:url" content="https://oss.erik.xyz/changelog.html">
     <meta property="og:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="版本日志 | oss（吞吞）">
-    <meta name="twitter:description" content="从单盘到 3-voter 强一致，再到 v1.34.0 的控制台与存储加固；SSE-C 每对象 DEK、v1.32.0 已移除 SQLite。oss 的完整版本历史。">
+    <meta name="twitter:description" content="从单盘到 3-voter 强一致，再到 v1.34.1 的 crates.io 发布元数据与文档同步；SSE-C 每对象 DEK、v1.32.0 已移除 SQLite。oss 的完整版本历史。">
     <meta name="twitter:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
     <link rel="stylesheet" href="assets/css/site.css">
     <noscript><style>[data-reveal]{opacity:1;transform:none}</style></noscript>
@@ -62,7 +62,7 @@
         <a href="usage.html">使用</a>
         <a href="api.html">API 文档</a>
         <a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">下载 v1.34.0</a>
+        <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">下载 v1.34.1</a>
       </nav>
     </header>
     <div id="top-sentinel" aria-hidden="true"></div>
@@ -71,12 +71,13 @@
       <div class="doc-hero">
         <div class="wrap">
           <h1>版本日志</h1>
-          <p>从 v1.0.0 的单盘内核，到 v1.34.0 的控制台与存储加固，并完成 v1.32.0 无 SQLite 的对象控制根。每个已发布版本都有对应的 tag 与 GitHub Release；最新版为 v1.34.0，修复控制台数据安全与存储边界并引入 SSE-C 每对象 DEK。</p>
+          <p>从 v1.0.0 的单盘内核，到 v1.34.1 的 crates.io 发布元数据与文档同步，并完成 v1.32.0 无 SQLite 的对象控制根。每个已发布版本都有对应的 tag 与 GitHub Release；最新版为 v1.34.1，补齐 crates.io 发布元数据并同步文档与站点；v1.34.0 修复控制台数据安全与存储边界并引入 SSE-C 每对象 DEK。</p>
         </div>
       </div>
 
       <div class="wrap doc-layout">
         <aside class="doc-nav" aria-label="版本导航">
+          <a href="#v1-34-1">v1.34.1</a>
           <a href="#v1-34-0">v1.34.0</a>
           <a href="#v1-33-0">v1.33.0</a>
           <a href="#v1-32-4">v1.32.4</a>
@@ -121,10 +122,22 @@
         </aside>
 
         <article class="prose">
-          <p>当前最新发布：<strong>v1.34.0</strong>（2026-12-27）。v1.34.0 修复控制台全量替换页与加密弹窗误清、上传面板、登出缓存、错误展示、可访问性与深链，加固多盘提交边界、目录 fsync、MPU 暂存、并发 UploadPart 与长键 400，SSE-C 改为每对象 DEK 由客户密钥包裹，并标注停用 cluster-shrink/rebalance；v1.33.0 移除无生产调用的 gRPC mesh crate 并收敛为三个 crate；v1.32.x 完成 SQLite 移除与对象控制根。</p>
+          <p>当前最新发布：<strong>v1.34.1</strong>（2026-12-28）。v1.34.1 为三个 crate 补齐 crates.io 发布元数据与 workspace 路径依赖版本锚点，并同步文档与站点；无运行时/API/数据格式变更。v1.34.0 修复控制台全量替换页与加密弹窗误清、上传面板、登出缓存、错误展示、可访问性与深链，加固多盘提交边界、目录 fsync、MPU 暂存、并发 UploadPart 与长键 400，SSE-C 改为每对象 DEK 由客户密钥包裹，并标注停用 cluster-shrink/rebalance；v1.33.0 移除无生产调用的 gRPC mesh crate 并收敛为三个 crate；v1.32.x 完成 SQLite 移除与对象控制根。</p>
 
           <div class="changelog-list">
-            <details class="changelog-entry" id="v1-34-0" open>
+            <details class="changelog-entry" id="v1-34-1" open>
+              <summary><strong>v1.34.1</strong><time datetime="2026-12-28">2026-12-28</time><span>crates.io 发布元数据 · 文档与站点同步</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>crates.io 发布</strong>：三个 crate 补齐 <code>description</code>/<code>repository</code>/<code>homepage</code>/<code>keywords</code> 元数据；workspace 中 <code>xl-store</code>/<code>xl-s3</code> 路径依赖带版本号（<code>cargo publish</code> 改写为 registry 版本），发布脚本同步并校验这两处版本锚点。</li>
+                  <li><strong>文档与站点</strong>：README/README.en、安装页与站点补充 crates.io 安装方式（<code>cargo install oss-server --locked</code>）；割接 runbook 等开发文档链接改指 <code>dev</code> 分支；版本号、变更日志与社交预览同步到 v1.34.1。</li>
+                  <li><strong>修复</strong>：<code>release.sh prepare</code> 兼容 workspace 依赖行 <code>}</code> 前可选空白，恢复版本号自动递增。</li>
+                  <li><strong>验证</strong>：<code>scripts/release.sh check 1.34.1 2026-12-28</code>、<code>scripts/check_no_db.sh</code>、<code>cargo metadata --offline --locked</code> 通过；无 Rust/web 源码改动，未重跑全量构建与测试。</li>
+                  <li><strong>兼容性</strong>：无 API、Wire、配置或数据格式变更；可直接替换 v1.34.0。</li>
+                </ul>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-34-0">
               <summary><strong>v1.34.0</strong><time datetime="2026-12-27">2026-12-27</time><span>控制台与存储加固 · SSE-C 每对象 DEK</span></summary>
               <div class="entry-body">
                 <ul>
@@ -211,7 +224,7 @@
                   <li><strong>一次性割接</strong>：停全部节点，冷备 <code>oss.db</code>/<code>raft.db</code>/数据盘；从 GitHub Release v1.31.0 下载归档的 <code>oss-server-v1.31.0-linux-x86_64</code>（sha256 <code>fc2ea96fd0eb1777724da7b9ad07b4ad6520da7373bc9780099d8a211560b1ae</code>），每节点先 <code>control-migrate --from &lt;oss.db&gt; --state-dir &lt;data_dir&gt; --raft-db &lt;raft.db&gt; --dry-run</code> 再 <code>--apply</code>，校验报告后启动 v1.32 二进制。</li>
                   <li><strong>回滚边界</strong>：首次新写入前可恢复备份并启动旧/归档二进制；之后没有反向写入器，只能恢复备份并接受割接后的写入丢失。所有 Raft voter/witness 必须同版本一起割接，不支持滚动升级或新旧混跑。</li>
                   <li><strong>性能</strong>：控制写 p99 仍未达原预算（debug 单机约 0.64s；目标单盘 ≤20ms、多盘 ≤50ms），需在 release build 重测并记录偏差，不宣称达标。</li>
-                  <li><strong>升级说明</strong>：完整步骤、备份校验、多盘处理与冒烟清单见 <a href="https://github.com/erikwang2013/oss/blob/main/docs/superpowers/runbooks/2026-11-05-object-control-cutover.md" target="_blank" rel="noopener">对象控制割接 runbook</a>；归档二进制是唯一能读取旧 <code>oss.db</code>/<code>raft.db</code> 的割接工具。</li>
+                  <li><strong>升级说明</strong>：完整步骤、备份校验、多盘处理与冒烟清单见 <a href="https://github.com/erikwang2013/oss/blob/dev/docs/superpowers/runbooks/2026-11-05-object-control-cutover.md" target="_blank" rel="noopener">对象控制割接 runbook</a>；归档二进制是唯一能读取旧 <code>oss.db</code>/<code>raft.db</code> 的割接工具。</li>
                 </ul>
                 <p>状态：已发布；缺省配置启动问题由 v1.32.1 修复。</p>
               </div>
@@ -698,7 +711,7 @@
         <div class="footer-brand">
           <img src="assets/img/pet/smile.svg" data-static="assets/img/pet/static/smile.png" width="360" height="400" alt="" decoding="async">
           <p>吞吞（oss）：Rust 编写的 S3 兼容分布式对象存储。把对象吞进桶里，也把一致性守住。</p>
-          <p class="footer-meta">Apache-2.0 · Rust 2024 · v1.34.0</p>
+          <p class="footer-meta">Apache-2.0 · Rust 2024 · v1.34.1</p>
         </div>
         <div class="footer-links">
           <h2>文档</h2>

@@ -145,6 +145,11 @@
 > 255 字节返回 400 `InvalidArgument`、fsck 修复计数修正、桶策略 `null` 清除；Docker 构建
 > 补 `vendor/`；`cluster-shrink`/`rebalance` 文档标注停用，集群数据面 commit 发送显式 flip 集。
 >
+> **v1.34.1 发布元数据与文档**：三个 crate 补齐 crates.io 发布元数据（description/repository/
+> homepage/keywords）与 workspace 路径依赖版本锚点；`release.sh` 同步校验 `Cargo.toml` 两处版本；
+> README、安装页与站点补充 crates.io 安装说明，割接 runbook 链接改指 `dev` 分支。无 API、Wire、
+> 配置或数据格式变更。
+>
 > 基线：v1.17.0（2026-10-24），Wave2 切片见验收记录 §14（v1.20.0，2026-10-27）；非目标原文见
 > `docs/superpowers/specs/2026-10-23-capability-gaps-acceptance.md` §11.3。
 > 口径：每项给「现状证据 → 真正阻塞点 → 最小可行切片（MVP）→ 明确非目标 → 接口 →
