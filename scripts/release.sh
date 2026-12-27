@@ -52,6 +52,10 @@ verify_manifests() { # version
 		[[ $got == "$v" ]] || die "$f: version '$got' != $v"
 	done
 	[[ $n -eq 3 ]] || die "expected 3 crate manifests, found $n"
+	for name in xl-store xl-s3; do
+		got=$(perl -ne 'if (/^'"$name"' = \{ path = "[^"]+", version = "([^"]+)" \}/) { print "$1\n" }' Cargo.toml | sort -u)
+		[[ $got == "$v" ]] || die "Cargo.toml $name workspace dep: '${got:-missing}' != $v"
+	done
 	for f in web/package.json web/package-lock.json; do
 		got=$(first_json_version "$f")
 		[[ $got == "$v" ]] || die "$f: version '$got' != $v"
@@ -172,6 +176,10 @@ prepare_release() {
 		OLD="$OLD_VERSION" NEW="$VERSION" \
 			perl -0777 -pi -e 's/^version = "\Q$ENV{OLD}\E"$/version = "$ENV{NEW}"/m or die "version line not found: $ARGV\n"' "$f"
 	done
+	OLD="$OLD_VERSION" NEW="$VERSION" perl -0777 -pi -e '
+		my $n = s/^(xl-(?:store|s3) = \{ path = "[^"]+", version = ")\Q$ENV{OLD}\E("\})/$1$ENV{NEW}$2/mg;
+		die "workspace dep version lines: expected 2, replaced $n in $ARGV\n" unless $n == 2;
+	' Cargo.toml
 	npm version "$VERSION" --no-git-tag-version --prefix web >/dev/null || die "npm version failed"
 	cargo metadata --offline --format-version 1 >/dev/null || die "cargo metadata --offline failed"
 
