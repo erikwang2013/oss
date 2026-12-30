@@ -1,6 +1,9 @@
 (() => {
   "use strict";
 
+  const EN = (document.documentElement.lang || "").toLowerCase().startsWith("en");
+  const t = (zh, en) => (EN ? en : zh);
+
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Animated SVG pets have a still PNG for reduced-motion users.
@@ -17,7 +20,7 @@
     menuButton.addEventListener("click", () => {
       const open = mobileNav.classList.toggle("is-open");
       menuButton.setAttribute("aria-expanded", String(open));
-      menuButton.textContent = open ? "关闭" : "菜单";
+      menuButton.textContent = open ? t("关闭", "Close") : t("菜单", "Menu");
       mobileNav.hidden = !open;
     });
     mobileNav.addEventListener("click", (event) => {
@@ -25,7 +28,7 @@
         mobileNav.classList.remove("is-open");
         mobileNav.hidden = true;
         menuButton.setAttribute("aria-expanded", "false");
-        menuButton.textContent = "菜单";
+        menuButton.textContent = t("菜单", "Menu");
       }
     });
   }
@@ -74,16 +77,16 @@
     try {
       await navigator.clipboard.writeText(text);
       const original = button.textContent;
-      button.textContent = "已复制";
-      copyStatus.textContent = "已复制到剪贴板";
+      button.textContent = t("已复制", "Copied");
+      copyStatus.textContent = t("已复制到剪贴板", "Copied to clipboard");
       setTimeout(() => {
         button.textContent = original;
       }, 1400);
     } catch {
-      button.textContent = "复制失败";
-      copyStatus.textContent = "复制失败，请手动选择文本";
+      button.textContent = t("复制失败", "Copy failed");
+      copyStatus.textContent = t("复制失败，请手动选择文本", "Copy failed — select the text manually");
       setTimeout(() => {
-        button.textContent = "复制";
+        button.textContent = t("复制", "Copy");
       }, 1400);
     }
   });
@@ -116,7 +119,7 @@
     button.addEventListener("click", () => {
       if (!dialog || !dialogImage || !dialogTitle) return;
       const image = button.getAttribute("data-qr");
-      const title = button.getAttribute("data-title") || "打赏二维码";
+      const title = button.getAttribute("data-title") || t("打赏二维码", "Tip QR code");
       if (!image) return;
       dialogImage.src = image;
       dialogImage.alt = title;
@@ -210,7 +213,7 @@
     button.addEventListener("click", () => {
       if (!imageDialog || !imageLarge || !imageTitle) return;
       const image = button.getAttribute("data-image");
-      const title = button.getAttribute("data-title") || "架构图";
+      const title = button.getAttribute("data-title") || t("架构图", "Architecture diagram");
       if (!image) return;
       imageLarge.src = image;
       imageLarge.alt = title;

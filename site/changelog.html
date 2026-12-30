@@ -10,8 +10,12 @@
     <meta name="color-scheme" content="light dark">
     <title>版本日志 | oss（吞吞）</title>
     <meta name="description" content="oss（吞吞）版本日志：从 v1.0.0 到 v1.34.1，记录 v1.34.1 的 crates.io 发布元数据与文档同步、v1.34.0 的控制台与存储加固、SSE-C 每对象 DEK，以及 v1.32.0 的 SQLite 移除；包含各阶段的功能迭代、修复与验收记录。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
     <meta name="keywords" content="oss 版本日志,吞吞 release,S3 对象存储更新,Rust 对象存储,TLS,停写蓝绿升级,只读排空,JWT 轮换">
     <link rel="canonical" href="https://oss.erik.xyz/changelog.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://oss.erik.xyz/changelog.html">
+    <link rel="alternate" hreflang="en" href="https://oss.erik.xyz/en/changelog.html">
+    <link rel="alternate" hreflang="x-default" href="https://oss.erik.xyz/changelog.html">
     <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
     <link rel="manifest" href="manifest.webmanifest">
@@ -27,7 +31,10 @@
     <meta name="twitter:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
     <link rel="stylesheet" href="assets/css/site.css">
     <noscript><style>[data-reveal]{opacity:1;transform:none}</style></noscript>
-  </head>
+    <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://oss.erik.xyz/"},{"@type":"ListItem","position":2,"name":"版本日志","item":"https://oss.erik.xyz/changelog.html"}]}
+  </script>
+</head>
   <body>
     <a class="skip-link" href="#main">跳到主要内容</a>
     <header class="site-header">
@@ -48,6 +55,7 @@
           <a href="index.html#download">下载</a>
         </nav>
         <div class="header-actions">
+          <a class="btn btn-ghost btn-sm" href="en/changelog.html" hreflang="en" lang="en">EN</a>
           <a class="btn btn-ghost btn-sm" href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
           <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">菜单</button>
         </div>
@@ -61,6 +69,7 @@
         <a href="install.html">安装</a>
         <a href="usage.html">使用</a>
         <a href="api.html">API 文档</a>
+        <a href="en/changelog.html" hreflang="en" lang="en">EN</a>
         <a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">下载 v1.34.1</a>
       </nav>

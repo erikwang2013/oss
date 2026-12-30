@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eef3f8" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d1a2b" media="(prefers-color-scheme: dark)">
+    <meta name="author" content="Erik">
+    <meta property="og:locale" content="en_US">
+    <meta name="color-scheme" content="light dark">
+    <title>API Docs | oss (TunTun)</title>
+    <meta name="description" content="oss (TunTun) API docs: S3-compatible endpoint, authentication, minimal request examples, and protocol boundaries.">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="keywords" content="oss API,S3 API,S3-compatible,API docs">
+    <link rel="canonical" href="https://oss.erik.xyz/en/api.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://oss.erik.xyz/api.html">
+    <link rel="alternate" hreflang="en" href="https://oss.erik.xyz/en/api.html">
+    <link rel="alternate" hreflang="x-default" href="https://oss.erik.xyz/api.html">
+    <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="oss (TunTun)">
+    <meta property="og:title" content="API Docs | oss (TunTun)">
+    <meta property="og:description" content="S3-compatible endpoint, authentication, minimal request examples, and protocol boundaries.">
+    <meta property="og:url" content="https://oss.erik.xyz/en/api.html">
+    <meta property="og:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="API Docs | oss (TunTun)">
+    <meta name="twitter:description" content="oss (TunTun) API docs: S3-compatible endpoint, authentication, minimal requests, and protocol boundaries.">
+    <meta name="twitter:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
+    <link rel="stylesheet" href="../assets/css/site.css">
+    <noscript><style>[data-reveal]{opacity:1;transform:none}</style></noscript>
+    <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://oss.erik.xyz/en/"},{"@type":"ListItem","position":2,"name":"API Docs","item":"https://oss.erik.xyz/en/api.html"}]}
+  </script>
+</head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./" aria-label="oss (TunTun) home">
+          <img class="brand-pet" src="../assets/img/mascot.svg" data-static="../assets/img/mascot-static.png" width="34" height="34" alt="">
+          <span class="brand-word">oss<span>TunTun</span></span>
+        </a>
+        <nav class="nav" aria-label="Main navigation">
+          <a href="index.html">Home</a>
+          <a href="index.html#intro">Intro</a>
+          <a href="index.html#features">Features</a>
+          <a href="index.html#iterations">Iterations</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="install.html">Install</a>
+          <a href="usage.html">Usage</a>
+          <a href="api.html" aria-current="page">API docs</a>
+        </nav>
+        <div class="header-actions">
+          <a class="btn btn-ghost btn-sm" href="../api.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+          <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+        </div>
+      </div>
+      <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
+        <a href="index.html">Home</a>
+          <a href="index.html#intro">Intro</a>
+          <a href="index.html#features">Features</a>
+        <a href="index.html#iterations">Iterations</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="install.html">Install</a>
+        <a href="usage.html">Usage</a>
+        <a href="api.html" aria-current="page">API docs</a>
+        <a href="../api.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+        <a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">Download v1.34.1</a>
+      </nav>
+    </header>
+    <div id="top-sentinel" aria-hidden="true"></div>
+
+    <main id="main">
+      <div class="doc-hero">
+        <div class="wrap">
+          <h1>API Docs</h1>
+          <p>oss's external protocol is standard S3. Connect with aws-cli, rclone, or any S3 SDK — below are the minimal requests, authentication, and protocol boundaries.</p>
+        </div>
+      </div>
+
+      <div class="wrap doc-layout">
+        <aside class="doc-nav" aria-label="On this page">
+          <a href="#oss-api">oss S3 API</a>
+          <a href="#boundaries">Protocol boundaries</a>
+          <a href="#more">Further reading</a>
+        </aside>
+
+        <article class="prose">
+          <h2 id="oss-api">oss S3 API</h2>
+          <p>oss is compatible with S3 bucket and object operations, supporting SigV4, Multipart Upload / UploadPartCopy / ListMultipartUploads, partNumber, Range GET and HEAD Range, ListObjects v1, versioning tri-state, full lifecycle, bucket policies and anonymous Principal, object lock and retention, event notifications, Select, replication, and access points. Use aws-cli, rclone, or any S3 SDK directly.</p>
+          <ul>
+            <li>Service endpoint: <code>http://127.0.0.1:9000</code>, path-style access.</li>
+            <li>Authentication: access key AK/SK, SigV4 signing.</li>
+            <li>Full commands and configuration: <a href="https://github.com/erikwang2013/oss#readme" target="_blank" rel="noopener">oss README</a>.</li>
+          </ul>
+          <div class="code-card">
+            <div class="code-head"><span>Minimal requests</span><button class="copy-btn" type="button" data-copy="#code-api-s3">Copy</button></div>
+            <pre><code id="code-api-s3">aws --endpoint-url http://127.0.0.1:9000 s3api list-buckets
+aws --endpoint-url http://127.0.0.1:9000 s3api head-object \
+  --bucket photos --key cover.jpg</code></pre>
+          </div>
+
+          <h2 id="boundaries">Protocol boundaries</h2>
+          <ul>
+            <li><code>partNumber</code> and <code>Range</code> together → 400 <code>InvalidRequest</code>; since v1.15, copy and tier ingestion pass through <code>part_sizes</code>, keeping MPU part boundaries readable.</li>
+            <li>Object keys are at most 1024 bytes; keys are flattened on <code>/</code> into a single-segment directory name, and a flattened name over 255 bytes returns 400 <code>InvalidArgument</code> (since v1.34.0; previously it fell through to 500).</li>
+            <li>Multi-range GET <code>bytes=0-9,20-29</code> does not return <code>multipart/byteranges</code>: when Range is not signed in, it is stripped and the full object is returned with 200; when Range is included in SigV4 SignedHeaders, it returns a deterministic 400 <code>InvalidArgument</code>.</li>
+            <li>Anonymous AP policy <code>Principal:"*"</code> intersects with the bucket policy anonymous baseline, allowing only data-plane object operations; control-plane and object-lock/retention headers always return 403.</li>
+            <li>Lifecycle supports <code>AbortIncompleteMultipartUpload</code>; STS supports <code>AssumeRoleWithWebIdentity</code> (off by default, requires OIDC configuration); AP cross-account supports account root principal; endpoint identity supports <code>trusted-proxy</code>, <code>attested-proxy</code> (short-lived HS256 assertions), direct <code>mtls</code> (certificate SHA-256→vpce/vpc/account), and <code>aws-api</code> (EC2 <code>DescribeNetworkInterfaces</code>/<code>DescribeVpcEndpoints</code>, requires client source IP preservation, fails closed on API errors); real AWS account end-to-end acceptance has not been run.</li>
+            <li>Select supports CSV/JSON/Parquet input and BZIP2/GZIP (BZIP2 only for CSV/JSON; ScanRange and compressed streams are mutually exclusive). New MPU upload_ids can route across nodes; existing bare UUIDs remain pinned to their original node.</li>
+            <li>Batch supports same-submitter cooperative preemption and cross-account manifests (admin); OSSCTL2/3 snapshots carry level-2/3 data respectively, and old readers reject them explicitly.</li>
+            <li>v1.17: multi-tenant account MVP (accounts/members/status/bucket count quota; account writes do not participate in Raft); AP cross-account account root principal and <code>aws:SourceVpce</code> source attestation.</li>
+            <li>v1.17: DP-0 data-plane wire version handshake (mixed-version 503 <code>peer_incompatible</code>); M8 runtime fencing; M7 unmapped REPLICA reconciliation (admin CLI/console, dry-run by default).</li>
+            <li>v1.17: tier chunk hashing and archived Range direct reads (off by default); CMK offline scan/rewrap/delete/trash; REPLICA headers require site token authentication.</li>
+            <li>v1.19: DP-1 data-plane mixed-version gating and downgrade headers; capability levels 1..3/OSSCTL3 (extension area, Ext containers, production registry empty); tenant schema/backfill and M8 runtime snapshots; <code>maintenance</code> and <code>cluster-shrink plan</code> are read-only planning. Shrink apply, Raft tenant API, M8 multi-node, and production Ext commands are not delivered.</li>
+            <li>v1.20: mesh gRPC inbound TLS material hot rotation (new connections take new config, old connections keep old material); account/member writes use 7 level-3 Raft commands (natural key by username, OSSCTL3 snapshots include account rows); shrink topology v4 and offline <code>apply/verify/commit/rollback</code> (v4 written only at commit, as a rollback defense); rolling e2e passed on same-version 3 nodes and the v1.13.1 old binary.</li>
+            <li>v1.34.1: the three crates complete crates.io publish metadata (description/repository/homepage/keywords) and workspace path-dependency version anchors, and the release script verifies both version spots; README, install page, and site add crates.io installation instructions; no API, Wire, config, or data-format changes.</li>
+            <li>v1.34.0: SSE-C switches to a per-object DEK wrapped by the client key (read side remains compatible with legacy records; binaries ≤v1.33 cannot decode new records); bucket policy <code>PUT /api/v1/buckets/{b}/policy</code> accepts <code>null</code> to clear the policy; object key flattened directory names over 255 bytes return 400 <code>InvalidArgument</code>; console and storage boundary fixes, <code>cluster-shrink</code>/<code>rebalance</code> retired; Docker build adds <code>vendor/</code>. Other S3 API/Wire unchanged.</li>
+            <li>v1.33.0: removed xl-client/xl-proto (gRPC mesh) with no production callers, plus mesh TLS code and tests, reducing the workspace to three crates; deleted unreferenced site/console emoji assets and switched the font stack to open-source/system fonts; no S3 API, Wire, config, or data-format changes.</li>
+            <li>v1.32.4: console image node 24-alpine / nginx 1.30-alpine, CI Node 24; workspace MSRV metadata corrected to 1.96; no API, Wire, or data-format changes.</li>
+            <li>v1.32.3: dependency updates (ecat 7.3, jwt-rust 1.0.5, parquet 60.1 and other Rust same-major versions; web 37 npm packages, audit 0; Actions v7), and removed unreachable dual-backend code and invalid cluster docker examples; no API, Wire, or data-format changes.</li>
+            <li>v1.32.2: dependency security patches; vendored ecat-metrics (prometheus default features off) and reed-solomon-erasure (lru 0.18.5 / parking_lot 0.12), removed protobuf 2.28, lru 0.7.8, and unmaintained instant, <code>cargo audit</code> exits 0; no API, Wire, or data-format changes.</li>
+            <li>v1.32.1: fixes v1.32.0's default configuration still selecting the removed SQLite backend, which caused installs without <code>[server].control_backend</code> to panic at startup; the object control root is now assembled unconditionally, and an explicit <code>sqlite</code> is rejected at startup with migration guidance. No S3 API, config format, or data-format changes.</li>
+            <li>v1.32.0: removed SQLite, the object control root becomes the only backend; root <code>control/state/root</code> CAS, content-addressed nodes/large values, local operational state, and file Raft; <code>sqlx</code>/SQLite, <code>migrations/</code>, <code>[cluster]</code>/<code>[stretch]</code>, and <code>database_url</code> removed. No S3 API or wire protocol changes; upgrade is a one-way stop-the-world cutover using the archived <code>oss-server-v1.31.0-linux-x86_64</code> (sha256 <code>fc2ea96fd0eb1777724da7b9ad07b4ad6520da7373bc9780099d8a211560b1ae</code>) to run <code>control-migrate --dry-run</code>/<code>--apply</code>; after the first new write there is no reverse writer.</li>
+            <li>v1.31.0: object control-store backend (opt-in <code>control_backend="objects"</code>): node-local COW B+tree for 27 control tables, single-root CAS, per-drive majority quorum; file Raft log/metadata/snapshot and witness; site LWW apply/ship/pairing on the seam; local account usage cache; 100k-row snapshot import in 8.3s; SQLite was still the default backend at the time and was removed in v1.32.0. No API/config/Wire/data-format changes.</li>
+            <li>v1.30.0: full coverage of control-plane read/write seams; access points/OLAP, lifecycle/inventory/tier, reads/writes of buckets/bucket_policies/event_configs/replication_rules, Raft apply, snapshots, and bucket-delete cascades migrated to <code>ControlStore</code>/<code>ControlTxn</code>, adding a cluster legacy control-object re-authentication tool; fixed SQLite UPSERT trigger false positives on policy overwrite writes; SQLite remained the default backend; no API/config/Wire/data-format changes.</li>
+            <li>v1.29.0: first phase of control-plane database removal; xl-store <code>.oss.sys</code> system namespace, control object CAS/monotonic fencing/persistent lock token/commit certificate and quorum reads; <code>vpc_endpoints</code> read/write/apply/snapshot migrated to the <code>ControlStore</code>/<code>ControlTxn</code> seam; SQLite remained the default backend; no API/config/Wire/data-format changes.</li>
+            <li>v1.28.5: performance and CI hardening release; DeleteObjects request-level authorization preloading, list batch concurrent reads/peer fan-out, concurrent health probes, replication/audit indexes, aether rate limiting, sync streaming tee; no API/config/Wire/data-format changes.</li>
+            <li>v1.28.4: patch release; stabilizes tests only (waiting for async cache reload after apply); no feature, interface, or data-format changes.</li>
+            <li>v1.28.3: patch release; fixes OLAP transform streaming input overflow returning 500 instead of 400 <code>EntityTooLarge</code>; no config, interface, or data-format changes.</li>
+            <li>v1.28.2: patch release; fixes the bucket quota concurrency test fixture exposed by v1.28.1 CI (reusing an actually successful bucket name); no feature, interface, or data-format changes.</li>
+            <li>v1.28.1: patch release; CI installs <code>protobuf-compiler</code>, minimal quota fixture compatible with a missing <code>users</code> table, tightens AWS endpoint tests and mixed-MPU shell local variables, trims historical plan/SDD docs; no feature, interface, or data-format changes.</li>
+            <li>v1.28.0: Raft log <code>raft_log_format</code> marker (missing/1 legacy, 2 compressed/segmented; unknown values fail-closed) and two bounded compaction runs per append; follower <code>TierRestoreDelete</code> uses the applied row's own <code>fence_term</code>; AP direct <code>mtls</code> certificate fingerprint and <code>aws-api</code> PrivateLink ENI resolution (real AWS acceptance not run); <code>cmk rewrap --to-legacy sse-s3|sse-kms</code> offline full migration (standalone only, meta-only still impossible); feature level 9 opt-in strict hard quota (<code>AccountUsageReserve/Release/Adjust</code>, ledger <code>account_usage_ledger</code> with OSSCTL3 snapshots; Put/Complete/Copy reserve after <code>[quota].strict</code>, default remains bounded-stale local cache); <code>read_only</code> read-only drain; <code>jwt_previous_secrets</code> rotation; real blue-green/MPU/single-node→cluster e2e. Strict mode first touch seeds up to 60s stale, unknown-length writes calibrate after the write and may transiently exceed, version-directed/SSE-C deletes do not release, crashes after reserve leave the ledger charged, commands are non-idempotent and ambiguous results are not retried; it may over-count/block until manual reconciliation.</li>
+            <li>v1.27.0: feature level 8 account hard-quota configuration (<code>AccountHardQuotaSet</code>) and dynamic VPC endpoint registry (<code>VpcEndpointUpsert/Delete</code>, all peers ≥8); wire-1 bounded UploadPart fallback (v1.16+) and bare UUID MPU finalization/idempotent Complete; Ext type capability negotiation and CMK references for in-flight MPUs; AP <code>attested-proxy</code> endpoint identity; Raft snapshot chunking &gt;256 KiB, log compaction/segmentation (new format is one-way); stop-writes blue-green preflight, v1.16 floor/MPU drain checks, and <code>--version</code>.</li>
+            <li>v1.26.0: feature level 7 tier restore post-state and schedule lease replication (<code>TierRestore*</code>/<code>ScheduleLeaseAcquire</code>, all peers ≥7); account hard byte/object count quotas (reserve on write, release on delete, sampled aggregation; Raft configuration delivered by feature 8); legacy account normalization worker; streaming GET remote shards in 1 MiB batches; MPU index TTL; <code>JobPurge</code> retention index; replication Tag/And filters and 256 KiB chunk rate limiting.</li>
+            <li>v1.25.0: Range-less GET streams directly (EC block streaming, encryption decrypts per unit, old parts block reads), Range/partNumber remain bounded; listing uses a per-node key cache and in-flight MPU index; parallel EC shard writes; audit switched to a bounded async batch queue; feature level 6 <code>JobPurge</code> cleans terminal jobs (<code>OSS_JOB_RETENTION_DAYS</code>); also S3 authorization mapping completion and fail-closed audit fixes.</li>
+            <li>v1.24.0: M8-2 inventory three tables and lifecycle cursor replicated via level-5 Raft commands (independent activation marker; old local history not migrated; feature 5 one-way gate); bucket-delete apply cascade.</li>
+            <li>v1.23.0: M8-2 jobs/job_tasks and Restore admission rows replicated via level-4 Raft commands (feature 4, enabled only when all peers ≥4; old-node one-way gate); retry jitter fix; LC-4 rollback matrix and 4-node re-ingest e2e.</li>
+            <li>v1.22.0: bucket count hard quota concurrent atomicity (leader before append/standalone write lock); follower permission catch-up; read-only <code>tier-audit</code>; upgrade preflight and single-node→cluster re-ingest script; Level C v1.20.1 window validation.</li>
+            <li>v1.21.1: docs patch, no code/API changes; syncs docs and site and cleans up references to the removed legacy compatibility line.</li>
+            <li>v1.21: console consistent reads <code>?consistent=1</code> + <code>x-oss-applied-index</code>; account admin UI; tier archive/direct-read binds source whole-object SHA-256 (C1–C4); AP static VPC endpoint registry (registration attestation); Raft follower lag catch-up for attach/member-status. Hard quota, M8-2 runtime replication, and Level C full bidirectional mixed writes are not yet delivered.</li>
+            <li>v1.20.1: account soft byte quota read-only usage endpoint <code>GET /accounts/{id}/usage</code> and independent config route <code>PUT /accounts/{id}/soft-quota</code> (warn only, does not block writes; <code>complete=false</code>/header <code>partial</code> when a peer is lost); level-3 <code>AccountSetSoftQuota</code> command, mixed-version windows require upgrading the whole cluster first; shrink 4→3 real-process loopback e2e (97/0); fixes <code>Cargo.lock</code> in the v1.20.0 source archive.</li>
+          </ul>
+
+          <h2 id="more">Further reading</h2>
+          <ul>
+            <li><a href="install.html">Installation docs</a>: Docker, building from source, and first start.</li>
+            <li><a href="usage.html">Usage guide</a>: S3 operations, console, versioning, encryption, and strong consistency.</li>
+            <li><a href="changelog.html">Changelog</a>: from v1.0.0 to v1.34.1. v1.32.0 removed SQLite; v1.32.1 fixed default-config startup.</li>
+            <li><a href="https://github.com/erikwang2013/oss#readme" target="_blank" rel="noopener">oss README</a>: full protocol and operations details (synced with releases).</li>
+          </ul>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div class="footer-brand">
+          <img src="../assets/img/pet/smile.svg" data-static="../assets/img/pet/static/smile.png" width="360" height="400" alt="" decoding="async">
+          <p>TunTun (oss): an S3-compatible distributed object storage system written in Rust. It swallows objects into its bucket and keeps consistency strong.</p>
+          <p class="footer-meta">Apache-2.0 · Rust 2024 · v1.34.1</p>
+        </div>
+        <div class="footer-links">
+          <h2>Docs</h2>
+          <a href="install.html">Install</a>
+          <a href="usage.html">Usage guide</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="api.html">API docs</a>
+        </div>
+        <div class="footer-links">
+          <h2>Project</h2>
+          <a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">Releases</a>
+          <a href="https://github.com/erikwang2013/oss/issues" target="_blank" rel="noopener">Issues</a>
+          <a href="https://erik.xyz" target="_blank" rel="noopener">Erik</a>
+        </div>
+      </div>
+      <div class="wrap footer-legal">
+        <div class="footer-info" id="busuanzi">
+          <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+          <span id="busuanzi_container_site_pv">Total site visits <b id="busuanzi_value_site_pv">0</b> 👀</span>
+          <span class="dot">·</span>
+          <span id="busuanzi_container_site_uv">Visitors <b id="busuanzi_value_site_uv">0</b> 🧑‍🚀</span>
+        </div>
+        <div class="legal-links">
+          <a href="https://beian.miit.gov.cn" target="_blank" rel="noopener">粤ICP备2020136226号-10</a>
+          <span>·</span>
+          <a href="https://erik.xyz" target="_blank" rel="noopener">Erik</a>
+          <span>·</span>
+          <span>© <span data-year>2026</span> oss</span>
+        </div>
+      </div>
+    </footer>
+
+    <button class="to-top" id="to-top" type="button" aria-label="Back to top" hidden>
+      <img src="../assets/img/mascot.svg" data-static="../assets/img/mascot-static.png" width="560" height="560" alt="" decoding="async">
+    </button>
+
+    <script src="../assets/js/site.js" defer></script>
+    <script src="../assets/js/search.js" defer></script>
+  </body>
+</html>

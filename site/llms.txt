@@ -1,0 +1,25 @@
+# oss（吞吞）
+
+> oss（吞吞）是 Rust 2024 编写的 S3 兼容对象存储，支持纠删码、多盘、多站点、3-voter Raft 强一致，以及全链路 TLS、SSE-KMS CMK、访问点、Inventory、WebIdentity、MPU 跨节点、生命周期、严格硬配额、只读排空与停写蓝绿升级。提供安装文档、使用说明、版本日志与源码下载。
+> oss (TunTun) is an S3-compatible object store written in Rust 2024, supporting erasure coding, multi-drive, multi-site, 3-voter Raft strong consistency, plus full-chain TLS, SSE-KMS CMK, access points, Inventory, WebIdentity, cross-node MPU, lifecycle, strict hard quotas, read-only drain and stop-write blue-green upgrades. Provides installation docs, usage guides, changelog and source downloads.
+
+- URL: https://oss.erik.xyz/
+- Languages: zh-CN, en
+- Author: erik (https://erik.xyz)
+- Sitemap: https://oss.erik.xyz/sitemap.xml
+
+## 中文页面
+
+- [oss（吞吞）| Rust 编写的 S3 兼容分布式对象存储](https://oss.erik.xyz/): oss（吞吞）是 Rust 2024 编写的 S3 兼容对象存储，支持纠删码、多盘、多站点、3-voter Raft 强一致，以及全链路 TLS、SSE-KMS CMK、访问点、Inventory、WebIdentity、MPU 跨节点、生命周期、严格硬配额、只读排空与停写蓝绿升级。提供安装文档、使用说明、版本日志与源码下载。
+- [安装 oss（吞吞）| Docker、Crates.io 与源码构建](https://oss.erik.xyz/install.html): oss（吞吞）安装文档：Docker Compose 一键启动、crates.io 安装、Rust 源码构建、首次管理员初始化、创建访问密钥、连接 aws-cli、配置全链路 TLS 与停写蓝绿/特性级别升级。
+- [使用 oss（吞吞）| S3 操作、控制台与强一致模式](https://oss.erik.xyz/usage.html): oss（吞吞）使用说明：aws-cli、multipart/partNumber/Range、控制台、版本三态、完整生命周期、加密、对象锁与保留期、匿名桶策略、事件复制、强一致与控制面滚动升级。
+- [版本日志 | oss（吞吞）](https://oss.erik.xyz/changelog.html): oss（吞吞）版本日志：从 v1.0.0 到 v1.34.1，记录 v1.34.1 的 crates.io 发布元数据与文档同步、v1.34.0 的控制台与存储加固、SSE-C 每对象 DEK，以及 v1.32.0 的 SQLite 移除；包含各阶段的功能迭代、修复与验收记录。
+- [API 文档 | oss（吞吞）](https://oss.erik.xyz/api.html): oss（吞吞）API 文档：S3 兼容端点、认证、最小请求示例与协议边界。
+
+## English pages
+
+- [oss (TunTun) | S3-compatible distributed object storage written in Rust](https://oss.erik.xyz/en/): oss (TunTun) is an S3-compatible object store written in Rust 2024, supporting erasure coding, multi-drive, multi-site, 3-voter Raft strong consistency, plus full-chain TLS, SSE-KMS CMK, access points, Inventory, WebIdentity, cross-node MPU, lifecycle, strict hard quotas, read-only drain and stop-write blue-green upgrades. Provides installation docs, usage guides, changelog and source downloads.
+- [Install oss (TunTun) | Docker, Crates.io, and Source Build](https://oss.erik.xyz/en/install.html): oss (TunTun) installation docs: one-command Docker Compose startup, crates.io install, Rust source build, first admin initialization, creating access keys, connecting aws-cli, full-link TLS, and stop-the-world blue-green / feature-level upgrades.
+- [Using oss (TunTun) | S3 Operations, Console, and Strong Consistency Mode](https://oss.erik.xyz/en/usage.html): oss (TunTun) usage guide: aws-cli, multipart/partNumber/Range, console, versioning's three states, full lifecycle, encryption, object lock and retention, anonymous bucket policies, events and replication, strong consistency, and control-plane rolling upgrades.
+- [Changelog | oss (TunTun)](https://oss.erik.xyz/en/changelog.html): oss (TunTun) changelog: from v1.0.0 to v1.34.1, covering v1.34.1's crates.io publish metadata and documentation sync, v1.34.0's console and storage hardening and per-object SSE-C DEK, and v1.32.0's SQLite removal; includes feature iterations, fixes and acceptance records for each phase.
+- [API Docs | oss (TunTun)](https://oss.erik.xyz/en/api.html): oss (TunTun) API docs: S3-compatible endpoint, authentication, minimal request examples, and protocol boundaries.

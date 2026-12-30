@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eef3f8" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d1a2b" media="(prefers-color-scheme: dark)">
+    <meta name="author" content="Erik">
+    <meta property="og:locale" content="en_US">
+    <meta name="color-scheme" content="light dark">
+    <title>Changelog | oss (TunTun)</title>
+    <meta name="description" content="oss (TunTun) changelog: from v1.0.0 to v1.34.1, covering v1.34.1's crates.io publish metadata and documentation sync, v1.34.0's console and storage hardening and per-object SSE-C DEK, and v1.32.0's SQLite removal; includes feature iterations, fixes and acceptance records for each phase.">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="keywords" content="oss changelog,TunTun releases,S3 object storage updates,Rust object storage,TLS,stop-the-world blue-green upgrade,read-only drain,JWT rotation">
+    <link rel="canonical" href="https://oss.erik.xyz/en/changelog.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://oss.erik.xyz/changelog.html">
+    <link rel="alternate" hreflang="en" href="https://oss.erik.xyz/en/changelog.html">
+    <link rel="alternate" hreflang="x-default" href="https://oss.erik.xyz/changelog.html">
+    <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="oss (TunTun)">
+    <meta property="og:title" content="Changelog | oss (TunTun)">
+    <meta property="og:description" content="From single-drive to 3-voter strong consistency, up to v1.34.1's crates.io publish metadata and docs sync; per-object SSE-C DEK, SQLite removed in v1.32.0. The complete version history and latest changes of oss.">
+    <meta property="og:url" content="https://oss.erik.xyz/en/changelog.html">
+    <meta property="og:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Changelog | oss (TunTun)">
+    <meta name="twitter:description" content="From single-drive to 3-voter strong consistency, up to v1.34.1's crates.io publish metadata and docs sync; per-object SSE-C DEK, SQLite removed in v1.32.0. The complete version history of oss.">
+    <meta name="twitter:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
+    <link rel="stylesheet" href="../assets/css/site.css">
+    <noscript><style>[data-reveal]{opacity:1;transform:none}</style></noscript>
+    <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://oss.erik.xyz/en/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://oss.erik.xyz/en/changelog.html"}]}
+  </script>
+</head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./" aria-label="oss (TunTun) home">
+          <img class="brand-pet" src="../assets/img/mascot.svg" data-static="../assets/img/mascot-static.png" width="34" height="34" alt="">
+          <span class="brand-word">oss<span>TunTun</span></span>
+        </a>
+        <nav class="nav" aria-label="Main navigation">
+          <a href="index.html">Home</a>
+          <a href="index.html#intro">Intro</a>
+          <a href="index.html#features">Features</a>
+          <a href="index.html#iterations">Iterations</a>
+          <a href="changelog.html" aria-current="page">Changelog</a>
+          <a href="install.html">Install</a>
+          <a href="usage.html">Usage</a>
+          <a href="api.html">API docs</a>
+          <a href="index.html#download">Download</a>
+        </nav>
+        <div class="header-actions">
+          <a class="btn btn-ghost btn-sm" href="../changelog.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+          <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+        </div>
+      </div>
+      <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
+        <a href="index.html">Home</a>
+          <a href="index.html#intro">Intro</a>
+          <a href="index.html#features">Features</a>
+        <a href="index.html#iterations">Iterations</a>
+        <a href="changelog.html" aria-current="page">Changelog</a>
+        <a href="install.html">Install</a>
+        <a href="usage.html">Usage</a>
+        <a href="api.html">API docs</a>
+        <a href="../changelog.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+        <a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">Download v1.34.1</a>
+      </nav>
+    </header>
+    <div id="top-sentinel" aria-hidden="true"></div>
+
+    <main id="main">
+      <div class="doc-hero">
+        <div class="wrap">
+          <h1>Changelog</h1>
+          <p>From the single-drive kernel of v1.0.0 to the crates.io publish metadata and docs sync of v1.34.1, and the SQLite-free object control root of v1.32.0. Every released version has a matching tag and GitHub Release; the latest is v1.34.1, which rounds out crates.io publish metadata and syncs the docs and site; v1.34.0 fixes console data safety and storage boundaries and introduces per-object DEKs for SSE-C.</p>
+        </div>
+      </div>
+
+      <div class="wrap doc-layout">
+        <aside class="doc-nav" aria-label="Version navigation">
+          <a href="#v1-34-1">v1.34.1</a>
+          <a href="#v1-34-0">v1.34.0</a>
+          <a href="#v1-33-0">v1.33.0</a>
+          <a href="#v1-32-4">v1.32.4</a>
+          <a href="#v1-32-3">v1.32.3</a>
+          <a href="#v1-32-2">v1.32.2</a>
+          <a href="#v1-32-1">v1.32.1</a>
+          <a href="#v1-32-0">v1.32.0</a>
+          <a href="#v1-31-0">v1.31.0</a>
+          <a href="#v1-30-0">v1.30.0</a>
+          <a href="#v1-29-0">v1.29.0</a>
+          <a href="#v1-28-5">v1.28.5</a>
+          <a href="#v1-28-4">v1.28.4</a>
+          <a href="#v1-28-3">v1.28.3</a>
+          <a href="#v1-28-2">v1.28.2</a>
+          <a href="#v1-28-1">v1.28.1</a>
+          <a href="#v1-28-0">v1.28.0</a>
+          <a href="#v1-27-0">v1.27.0</a>
+          <a href="#v1-26-0">v1.26.0</a>
+          <a href="#v1-25-0">v1.25.0</a>
+          <a href="#v1-24-0">v1.24.0</a>
+          <a href="#v1-23-0">v1.23.0</a>
+          <a href="#v1-22-0">v1.22.0</a>
+          <a href="#v1-21-1">v1.21.1</a>
+          <a href="#v1-21-0">v1.21.0</a>
+          <a href="#v1-20-1">v1.20.1</a>
+          <a href="#v1-20-0">v1.20.0</a>
+          <a href="#v1-19-0">v1.19.0</a>
+          <a href="#v1-18-0">v1.18.0</a>
+          <a href="#v1-17-0">v1.17.0</a>
+          <a href="#v1-16-0">v1.16.0</a>
+          <a href="#v1-15-0">v1.15.0</a>
+          <a href="#v1-14-0">v1.14.0</a>
+          <a href="#v1-13-1">v1.13.1</a>
+          <a href="#v1-13-0">v1.13.0</a>
+          <a href="#v1-12-0">v1.12.0</a>
+          <a href="#v1-11-0">v1.11.0</a>
+          <a href="#v1-10-0">v1.10.0</a>
+          <a href="#v1-9-0">v1.9.0</a>
+          <a href="#v1-8-0">v1.8.0</a>
+          <a href="#v1-7-0">v1.7.0</a>
+          <a href="#earlier">Earlier versions</a>
+        </aside>
+
+        <article class="prose">
+          <p>Current latest release: <strong>v1.34.1</strong> (2026-12-28). v1.34.1 adds crates.io publish metadata and workspace path-dependency version anchors for the three crates, and syncs the docs and site; no runtime/API/data-format changes. v1.34.0 fixes console full-replace pages and encryption modal accidental clearing, the upload panel, logout cache, error display, accessibility and deep links; hardens multi-drive commit boundaries, directory fsync, MPU staging, concurrent UploadPart and the long-key 400; changes SSE-C to a per-object DEK wrapped by the client key; and marks cluster-shrink/rebalance as retired; v1.33.0 removes the gRPC mesh crates with no production callers and converges to three crates; v1.32.x completes the SQLite removal and the object control root.</p>
+
+          <div class="changelog-list">
+            <details class="changelog-entry" id="v1-34-1" open>
+              <summary><strong>v1.34.1</strong><time datetime="2026-12-28">2026-12-28</time><span>crates.io publish metadata · docs and site sync</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>crates.io publishing</strong>: the three crates gain <code>description</code>/<code>repository</code>/<code>homepage</code>/<code>keywords</code> metadata; the workspace <code>xl-store</code>/<code>xl-s3</code> path dependencies carry version numbers (<code>cargo publish</code> rewrites them to registry versions), and the release script bumps and verifies both version anchors; workspace `readme` inheritance packs the root README.md into all three crate packages, so crates.io pages show the README.</li>
+                  <li><strong>Docs and site</strong>: README/README.en, the install page and the site add crates.io installation (<code>cargo install oss-server --locked</code>); development doc links such as the cutover runbook now point to the <code>dev</code> branch; version numbers, changelog and social preview are synced to v1.34.1.</li>
+                  <li><strong>Fixes</strong>: <code>release.sh prepare</code> tolerates optional whitespace before <code>}</code> in workspace dependency lines, restoring automatic version bumping.</li>
+                  <li><strong>Verification</strong>: <code>scripts/release.sh check 1.34.1 2026-12-28</code>, <code>scripts/check_no_db.sh</code>, <code>cargo metadata --offline --locked</code> pass; no Rust/web source changes, so the full build and tests were not rerun.</li>
+                  <li><strong>Compatibility</strong>: no API, wire, config or data-format changes; a drop-in replacement for v1.34.0.</li>
+                </ul>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-34-0">
+              <summary><strong>v1.34.0</strong><time datetime="2026-12-27">2026-12-27</time><span>Console and storage hardening · per-object SSE-C DEK</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Console data safety</strong>: lifecycle, event notifications, object tags and bucket encryption now block save/add until server data loads successfully; a failed bucket-encryption GET is no longer treated as &ldquo;no encryption&rdquo; and made to trigger DELETE; bucket policy &ldquo;save empty as null (clear policy)&rdquo; now really works (console <code>PUT /api/v1/buckets/{b}/policy</code> accepts <code>null</code>).</li>
+                  <li><strong>Console UX and accessibility</strong>: the upload panel routes by group and shows the target bucket in its title, resets failed buttons and returns the XHR wrapper, and aborts in-flight uploads on close; logout/login clears the React Query cache; deep links from before login are preserved; pages distinguish 403 from load failures and offer retry; error bodies parse JSON <code>msg</code>; the avatar menu opens via keyboard; narrow-screen sidebar collapse and table horizontal scroll; destructive actions (delete/clear/force sweep/run now) gain confirmation and pending states; the Secret Key modal prevents accidental close.</li>
+                  <li><strong>Storage boundaries</strong>: local multi-drive meta flip with 0 drives returns <code>QuorumUnmet</code> (versions/locks/tags no longer silently succeed); fsync directories after multi-drive data-plane renames; <code>purge_key</code> and <code>fsck</code> preserve in-progress MPU staging; concurrent <code>UploadPart</code> for the same part uses unique temp names and serialized publish; flattened directory names over 255 bytes return 400 <code>InvalidArgument</code>; legacy parts shard length and range validation; <code>fsck</code> repair counts only accumulate after an actual commit.</li>
+                  <li><strong>Per-object SSE-C DEK</strong>: each object gets a random DEK wrapped under the client key with AES-256-GCM and written into <code>xl.meta</code> (the client key still never touches disk); reads remain compatible with legacy empty-wrapped records from v1.33 and earlier; binaries ≤v1.33 cannot decode new records with a wrapped DEK, so after writing a new SSE-C object you cannot roll back to an old binary — other objects are unaffected.</li>
+                  <li><strong>Ops and release</strong>: Docker build adds <code>COPY vendor/</code>; <code>cluster-shrink</code>/<code>rebalance</code> docs note they are retired with the v1.32 removal of <code>[cluster]</code>, and cluster data-plane commits send an explicit flip set; e2e scripts record skipped sections and drop dead references; Kafka tests are marked <code>#[ignore]</code> and the script requires <code>1 passed</code>; the no-db guard covers Python <code>sqlite3</code> and <code>*.sqlite*</code>; CI adds lint/typecheck/memory-peak anchors; Playwright ports are overridable and run serially; <code>release.sh</code> checks the site's latest release version.</li>
+                  <li><strong>Compatibility</strong>: SSE-C metadata format extension (see above; old binaries cannot decode new records); bucket policy <code>null</code> clearing, 400 for over-limit flattened long keys, <code>cluster-shrink</code>/<code>rebalance</code> retirement; all other S3 API/wire behavior unchanged.</li>
+                  <li><strong>Verification</strong>: <code>cargo check</code> (xl-store, oss-server and modified test targets), <code>tsc -b</code>, <code>tsc -p tsconfig.e2e.json</code>, <code>oxlint</code>, vitest (api/useUpload 19 passed), <code>rustfmt --check</code>, <code>scripts/check_no_db.sh</code>, <code>scripts/release.sh check</code> pass; full <code>cargo test</code> and Playwright e2e were not run locally.</li>
+                </ul>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-33-0">
+              <summary><strong>v1.33.0</strong><time datetime="2026-11-08">2026-11-08</time><span>Dead code cleanup · font and asset convergence</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Remove mesh transport</strong>: delete the <code>xl-client</code>/<code>xl-proto</code> crates (~3,400 lines) and the test-only <code>TonicMesh</code>/TLS mesh integration tests; after v1.32 removed <code>[cluster]</code>/<code>[stretch]</code>, production code no longer wired this transport. The workspace converges to three crates, <code>xl-store</code>/<code>xl-s3</code>/<code>oss-server</code>, and <code>oss-server</code> no longer depends on <code>tonic</code> directly.</li>
+                  <li><strong>TLS cleanup</strong>: delete <code>Tls::tonic_server/tonic_client/tonic_client_watch/mesh_server_watch</code> and the mesh ALPN config; TLS behavior for listeners, Raft, site/repl/tier and Kafka is unchanged.</li>
+                  <li><strong>Asset cleanup</strong>: delete 6 pet SVGs, 6 static PNGs and <code>mascot-expressions.svg</code> that the site does not reference; the console drops 6 unused expressions and narrows the <code>Mood</code> type to the 6 actually used.</li>
+                  <li><strong>Fonts</strong>: replace <code>SFMono-Regular</code>, <code>Consolas</code>, <code>Menlo</code>, <code>PingFang SC</code>, <code>Microsoft YaHei</code> in CSS/SVG with open-source/system font stacks; the repo contains no font files.</li>
+                  <li><strong>Docs</strong>: README, AGENTS, architecture diagrams and the site's current capability descriptions are synced to the three-crate layout; historical version records are preserved as originally written.</li>
+                  <li><strong>Vulnerability check</strong>: <code>cargo audit</code> reports 0 vulnerabilities (only a rustls-pemfile unmaintained warning); <code>npm audit</code> (official registry) 0; no <code>unsafe</code> blocks, TLS verification bypasses or XSS sinks.</li>
+                  <li><strong>Verification</strong>: <code>cargo check --workspace --all-targets</code>, <code>clippy -D warnings</code>, <code>fmt --check</code>, TLS integration tests, 24 web unit tests and build, <code>release.sh check</code> all green.</li>
+                  <li><strong>Compatibility</strong>: no S3 API, wire, config or data-format changes; the removed crates had no production callers, so the binary is a drop-in replacement for v1.32.4.</li>
+                </ul>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-32-4">
+              <summary><strong>v1.32.4</strong><time datetime="2026-11-07">2026-11-07</time><span>Console base image · MSRV metadata</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Console image</strong>: build stage node 22→24-alpine, runtime stage nginx 1.27→1.30-alpine; CI setup-node synced to 24. Local Docker build passes.</li>
+                  <li><strong>MSRV</strong>: workspace <code>rust-version</code> 1.89→1.96, matching the declaration of s3s/s3s-sigv4 0.17.0; actual toolchain 1.99.</li>
+                  <li><strong>Compatibility</strong>: no API, wire, config or data-format changes; build/image metadata only.</li>
+                </ul>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-32-3">
+              <summary><strong>v1.32.3</strong><time datetime="2026-11-07">2026-11-07</time><span>Dependency updates · dead code and stale file cleanup</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Rust dependencies</strong>: same-major upgrades for 85 packages including ecat 7.0→7.3, jwt-rust 1.0.5, parquet 60.1, aws-lc 1.19; vendored <code>ecat-metrics</code> synced to 7.3.0 while keeping the no-protobuf prometheus patch.</li>
+                  <li><strong>Web and CI</strong>: npm updates 37 packages (React/Router/Vite/Vitest/Playwright/oxlint, etc.), <code>npm audit</code> 0; GitHub Actions bumped to checkout/setup-node v7.</li>
+                  <li><strong>Cleanup</strong>: delete ~290 lines of unreachable dual-backend code (<code>[cluster]</code>/<code>[stretch]</code> assembly and listeners, always-true Objects check, unused non-TLS/non-fenced wrappers); delete pre-H1 compatibility fixtures, duplicate self-check wrappers, and the obsolete <code>docker-compose.cluster.yml</code> and <code>docker/cluster/n*</code> examples.</li>
+                  <li><strong>Deferred majors</strong>: antd 6, @ant-design/icons 6, TypeScript 7 and @types/node 26 require migration and were not forced into a patch release; same for Rust majors such as ecat 9/tonic 0.14.</li>
+                  <li><strong>Vulnerabilities</strong>: <code>cargo audit</code> exits 0 (only rustls-pemfile unmaintained); <code>npm audit</code> 0.</li>
+                  <li><strong>Verification</strong>: workspace 1405/0/3; strict no-db e2e 115/0/0; clippy/fmt, no-db guard, web lint/build/test all green.</li>
+                </ul>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-32-2">
+              <summary><strong>v1.32.2</strong><time datetime="2026-11-07">2026-11-07</time><span>Dependency security patches · doc fixes</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Security patches</strong>: vendor <code>ecat-metrics 7.0.0</code> with prometheus default features off, removing <code>protobuf 2.28.0</code> (RUSTSEC-2024-0437); vendor <code>reed-solomon-erasure 6.0.0</code> switched to <code>lru 0.18.5</code> and <code>parking_lot 0.12</code>, removing <code>lru 0.7.8</code> (RUSTSEC-2026-0253) and unmaintained <code>instant</code>.</li>
+                  <li><strong>Audit</strong>: <code>cargo audit --no-fetch</code> exits 0; only the <code>rustls-pemfile</code> unmaintained warning remains (operator-owned PEM input passed in by ecat/tonic, no known vulnerability).</li>
+                  <li><strong>Doc fixes</strong>: the site's install page now fetches the cutover binary from the v1.31.0 release and drops the removed preflight step; changelog removes &ldquo;placeholder before release / will be removed&rdquo; wording; AGENTS e2e guidance now points to <code>tests/e2e_no_db.sh</code>; the index page no longer claims all historical e2e tests still run.</li>
+                  <li><strong>Compatibility</strong>: no API, wire, config or data-format changes; the erasure-coding algorithm and A8 goldens are unchanged, metrics remain text output; drop-in replacement for the v1.32.1 binary.</li>
+                  <li><strong>Verification</strong>: workspace 1405/0/3; strict no-db e2e 115/0/0; clippy <code>-D warnings</code> and fmt clean; guard PASS; EC round-trip/repair and <code>/metrics</code> tests pass first.</li>
+                </ul>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-32-1">
+              <summary><strong>v1.32.1</strong><time datetime="2026-11-07">2026-11-07</time><span>Fix default-config startup · cleanup</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Startup fix</strong>: the v1.32.0 default <code>[server]</code> still selected the removed SQLite backend, so installs without an explicit <code>control_backend = "objects"</code> panicked at startup (<code>object control backend not attached</code>). v1.32.1 attaches the object control root unconditionally; default, explicit objects and omitted <code>[server]</code> all work.</li>
+                  <li><strong>Old config rejection</strong>: <code>control_backend = "sqlite"</code> (TOML or <code>OSS_CONTROL_BACKEND</code>) fails to start and suggests running <code>control-migrate</code> with the archived v1.31.0 binary; unknown values are rejected too.</li>
+                  <li><strong>Cleanup</strong>: delete <code>scripts/capture_control_goldens.sh</code>, which no longer has a test target — A8 goldens are frozen at v1.31.0; remove the no-db gate's pending mechanism and stale comments; snapshot-joined admin login becomes a hard assertion.</li>
+                  <li><strong>Docs</strong>: fix the archived v1.31.0 binary sha256 to the 64-character <code>fc2ea96fd0eb1777724da7b9ad07b4ad6520da7373bc9780099d8a211560b1ae</code> (some v1.32.0 pages mistakenly wrote 63 characters).</li>
+                  <li><strong>Verification</strong>: strict no-db e2e 115 pass / 0 fail / 0 skip; workspace tests, clippy <code>-D warnings</code>, fmt all green; <code>cargo tree -i sqlx</code> and <code>libsqlite3-sys</code> show no packages.</li>
+                  <li><strong>Performance recheck</strong>: release build (fsync on, SATA SSD) measures single-writer control p99 9.2ms, 8-writer median p99 12.7ms, ~1.4k commits/s, meeting the one-drive ≤20ms budget; a loaded mechanical drive shows >20ms tail spikes, so no any-load p99 compliance claim is made.</li>
+                  <li><strong>Compatibility</strong>: no API, wire or data-format changes; drop-in binary replacement from v1.32.0. The v1.32.0 default config never started successfully, so no data repair is needed; deployments that already cut over run as usual.</li>
+                </ul>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-32-0">
+              <summary><strong>v1.32.0</strong><time datetime="2026-11-07">2026-11-07</time><span>SQLite removal · object control root</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Single backend</strong>: the object control root becomes the only control-plane backend; the root object <code>control/state/root</code> CAS is the sole commit point; nodes and large values are content-addressed under <code>&lt;data_dir&gt;/.oss.sys/control/state/{node,blob}/</code>, node-local operational state lives under <code>&lt;data_dir&gt;/.oss.sys/local/</code>, and Raft log/meta/snapshot files live under <code>&lt;raft.db_path&gt;.d/</code>.</li>
+                  <li><strong>SQLite removal</strong>: remove <code>sqlx</code>/SQLite, <code>migrations/</code>, <code>control-migrate</code> and legacy DB read paths; static <code>[cluster]</code>/<code>[stretch]</code> topology and <code>database_url</code> are no longer accepted; Raft deployments keep only <code>[site]</code>/<code>[raft]</code>.</li>
+                  <li><strong>One-way cutover</strong>: stop all nodes and cold-backup <code>oss.db</code>/<code>raft.db</code>/data drives; download the archived <code>oss-server-v1.31.0-linux-x86_64</code> from GitHub Release v1.31.0 (sha256 <code>fc2ea96fd0eb1777724da7b9ad07b4ad6520da7373bc9780099d8a211560b1ae</code>); on each node run <code>control-migrate --from &lt;oss.db&gt; --state-dir &lt;data_dir&gt; --raft-db &lt;raft.db&gt; --dry-run</code> first, then <code>--apply</code>; verify the report before starting the v1.32 binary.</li>
+                  <li><strong>Rollback boundary</strong>: before the first new write you can restore the backup and start the old/archived binary; afterwards there is no reverse writer, so you can only restore the backup and accept losing post-cutover writes. All Raft voters/witnesses must cut over together at the same version; rolling upgrades and mixed old/new runs are not supported.</li>
+                  <li><strong>Performance</strong>: control-write p99 still does not meet the original budget (debug single node ~0.64s; target one-drive ≤20ms, multi-drive ≤50ms); re-measure on a release build and record the deviation — no compliance claim.</li>
+                  <li><strong>Upgrade notes</strong>: full steps, backup verification, multi-drive handling and the smoke checklist are in the <a href="https://github.com/erikwang2013/oss/blob/dev/docs/superpowers/runbooks/2026-11-05-object-control-cutover.md" target="_blank" rel="noopener">object control cutover runbook</a>; the archived binary is the only tool that can read the old <code>oss.db</code>/<code>raft.db</code>.</li>
+                </ul>
+                <p>Status: released; the default-config startup issue is fixed in v1.32.1.</p>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-31-0">
+              <summary><strong>v1.31.0</strong><time datetime="2026-11-06">2026-11-06</time><span>Object control storage backend</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Object control storage (opt-in)</strong>: with `[server].control_backend = "objects"`, control-plane tables are stored as a node-local COW B+tree with a single root CAS as the sole commit point; Root/RootMeta/allocator and content-addressed blobs live in `.oss.sys`, with per-drive majority quorum (<code>drives/2+1</code>) and a startup flock to prevent dual writers.</li>
+                  <li><strong>27 control tables adapted</strong>: IAM (users/keys/permissions/accounts/members/ledger), buckets/policies/lifecycle/events/replication rules, AP/OLAP/VPC, jobs/tasks, outbox, sites, audit, uploads and the instant-upload index; the read-side hot view switches by root generation, rebuilds only dirty domains, and keeps a single generation per request.</li>
+                  <li><strong>Raft and cluster</strong>: the object backend uses file log/meta/snapshot (<code>&lt;db_path&gt;.d/</code>) and a metadata-only witness state machine; one root CAS per entry, business rejections still advance applied, snapshot install is a single CAS and the crash matrix covers before/after.</li>
+                  <li><strong>Sites and local state</strong>: site LWW apply/ship/pairing all go through the seam, with cursors and dead letters in node-local files; the account usage hot path goes to a local cache, the replicated ledger is calibrated by a sampler; uploads, instant index, and event/replication outboxes no longer touch placeholder SQLite.</li>
+                  <li><strong>Migration and verification</strong>: offline <code>control-migrate</code> writes nodes first and then CASes the root, retaining byte-for-byte verification, a rollback window and compat with empty runstate; A8 goldens serve as the permanent object-backend oracle; standalone/cluster cutover e2e 68/68 and 70/70 respectively.</li>
+                  <li><strong>Performance</strong>: after bulk tree build, a 100k-row snapshot imports in 8.3s and exports in 1.5s (import previously timed out); fix a metadata-only commit that left the hot-view generation behind, causing every write to reload all 100k rows.</li>
+                  <li><strong>Compatibility</strong>: SQLite remains the default backend, object backend is opt-in; no API, config, wire/OSSCTL or data-format changes; the control-write performance budget is still not met on this machine (object ~5× SQLite p99), so optimization or a recorded deviation is needed before removing SQLite.</li>
+                </ul>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-30-0">
+              <summary><strong>v1.30.0</strong><time datetime="2026-11-05">2026-11-05</time><span>Full read/write coverage of the control-plane seam</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Access points / OLAP</strong>: reads, Raft apply, snapshot export/install and bucket-delete cascade for <code>access_points</code> and <code>olap_configs</code> move to <code>ControlStore</code>/<code>ControlTxn</code>; ownership becomes the natural key <code>OwnerRef</code>, local user ids appear only at SQL/JSON boundaries; refresh the AP cache after commit.</li>
+                  <li><strong>lifecycle / inventory / tier</strong>: reads, writes, snapshots and bucket-delete cascade for 7 tables go through the seam; inventory runs use <code>(bucket, config_id, run_key)</code> as the identity key, with the local auto-increment id only as a row attribute; strict-snapshot and lenient-runtime ownership rules are tested separately; the five <code>m8.runstate</code> tables enter the snapshot with byte order unchanged.</li>
+                  <li><strong>buckets / bucket_policies / event_configs / replication_rules</strong>: runtime reads, single-node writes, Raft apply, snapshot install and the 13-table delete cascade all go through the seam; INSERT keeps <code>set_id=0</code>, UPDATE does not write <code>set_id/creation_date</code>; install preserves the target <code>set_id</code>; site changelog triggers are locked down by field-by-field assertions and differential tests.</li>
+                  <li><strong>Fixes</strong>: policy overwrite was previously misreported by SQLite as <code>UNIQUE constraint failed: site_entity_clock</code> when site triggers existed (known behavior of <code>INSERT OR IGNORE</code> inside an UPSERT trigger); switched to UPDATE-then-INSERT with unchanged changelog semantics.</li>
+                  <li><strong>Cluster legacy control-object re-certification</strong>: add the read-only <code>ReadControlRaw</code> RPC and the <code>NodeHealth.control_raw</code> capability bit; group by canonical content to identify old <code>control_committed=None</code> objects, fenced writes certify the mark, CLI supports dry-run/apply and per-key resume; single node returns Unsupported.</li>
+                  <li><strong>Differential and audit</strong>: every slice keeps a legacy raw-SQL reference implementation in tests, comparing rows, ordering, changelog, clocks and rollback per operation; a source audit forbids production code from writing directly to migrated tables (D7 exceptions carry <code>shortcut:</code>/<code>audit-allow</code> comments).</li>
+                  <li><strong>Compatibility</strong>: SQLite remains the default backend; no API, config, wire/OSSCTL or data-format changes; <code>ControlData</code>/<code>RunState</code> snapshot field order and trigger set unchanged.</li>
+                  <li><strong>Verification</strong>: xl-store 490/0/1; oss-server lib 316/0/0; all 80 integration test binaries green (3 load-flaky ones passed on isolated rerun); clippy 0 warnings; fmt passes.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.30.0" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-29-0">
+              <summary><strong>v1.29.0</strong><time datetime="2026-11-03">2026-11-03</time><span>Control-plane database removal · phase 1</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Reserved namespace</strong>: xl-store reuses per-drive <code>.oss.sys</code>; S3 bucket-name validation always rejects dot-prefixed names, while ListBuckets/DeleteBucket/key cache/fsck/heal/scrub/reconcile are all exempt.</li>
+                  <li><strong>Control object primitives</strong>: <code>control_version</code>/<code>fence_token</code>/<code>control_deleted</code>; CAS + monotonic fencing; two-phase prepare/commit and compensation settle by token; commit certificates and quorum reads (<code>2·Q_s &gt; N</code>).</li>
+                  <li><strong>Persistent lock token</strong>: monotonic counter persisted to disk (tmp + fsync + rename), strictly increasing across restarts and races; parse failures fail closed.</li>
+                  <li><strong>ControlStore seam</strong>: xl-store's <code>ControlStore</code>/<code>ControlTxn</code> (transactions owned by the caller, no begin/commit); oss-server's SQLite adapter reuses the existing pool; <code>vpc_endpoints</code> reads, Raft apply and snapshot export/install all migrated.</li>
+                  <li><strong>Differential tests</strong>: legacy raw SQL vs adapter for full rows, ordering, idempotent deletes, <code>created_at</code> preservation, rollback and snapshot JSON bytes.</li>
+                  <li><strong>Compatibility</strong>: SQLite remains the default backend; no API, config, wire/OSSCTL or data-format changes; snapshot field order byte-for-byte unchanged.</li>
+                  <li><strong>Verification</strong>: xl-store 446/0/1; oss-server 824/0/2; clippy 0 warnings; fmt passes.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.29.0" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-28-5">
+              <summary><strong>v1.28.5</strong><time datetime="2026-11-01">2026-11-01</time><span>Performance and CI hardening release</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>DeleteObjects</strong>: account, bucket policy, session policy and table permissions are preloaded per request across three tiers; per-key work is policy evaluation only, eliminating repeated SQL/JSON parsing in 1000-key scenarios.</li>
+                  <li><strong>Listing and probes</strong>: object/version listing reads xl.meta in concurrent batches of 32; cluster peer fan-out is parallel; health/metric probes are concurrent, cutting worst-case wait with 3 unreachable peers from ~2.4s to ~800ms.</li>
+                  <li><strong>Indexes</strong>: add migration 0012 with indexes for replication backlog version chains, site target cleanup and audit filtering; startup replay is idempotent.</li>
+                  <li><strong>Ingest/sync memory</strong>: aether ingest adds an 8-permit rate limit; sync streams the already-fsynced tee directly instead of reading whole objects into memory, and SigV4 reuses the staging SHA-256.</li>
+                  <li><strong>CI/release</strong>: rust-cache, 45-minute timeout, concurrent cancellation, `--locked`/`--no-fail-fast`; add release prepare/check with 57 self-checks.</li>
+                  <li><strong>Compatibility</strong>: no API, config, wire/OSSCTL or data-format changes; the index migration only adds indexes.</li>
+                  <li><strong>Verification</strong>: xl-store lib 383/0; observability 4/0; aether 7/0; sync_gate 38/0; DeleteObjects 4/0; old-DB upgrade 1/0; clippy/fmt pass; release self-check 57/0.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.28.5" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-28-4">
+              <summary><strong>v1.28.4</strong><time datetime="2026-11-01">2026-11-01</time><span>Patch release</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Test stability</strong>: <code>raft_access</code> waits after apply for the AP/OLAP async cache reload (up to 10s), preventing slow-disk CI from misjudging when <code>last_applied</code> has advanced but side effects are not done; the target test passes 10 consecutive runs.</li>
+                  <li><strong>Compatibility</strong>: test code only; no functional, config, wire/OSSCTL or data-format changes; includes the v1.28.3 OLAP fix.</li>
+                  <li><strong>Verification</strong>: <code>cargo test -p oss-server --test raft_access ap_and_olap_writes_route_one_command_and_refresh_caches</code> passes 10/10; CI green (rust/web).</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.28.4" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-28-3">
+              <summary><strong>v1.28.3</strong><time datetime="2026-11-01">2026-11-01</time><span>Patch release</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>OLAP input limit</strong>: when the transform's streaming request body exceeds the limit, <code>http_body_util::Limited</code> returns <code>LengthLimitError</code>, whereas only the buffered-body <code>BodySizeLimitExceeded</code> was recognized before, causing a 500. Both now map to 400 <code>EntityTooLarge</code>, consistent with DeleteObjects body-limit handling.</li>
+                  <li><strong>Compatibility</strong>: no config, wire/OSSCTL or data-format changes; error-code fix only, success paths unchanged.</li>
+                  <li><strong>Verification</strong>: <code>cargo test -p xl-s3 --test olap_ops</code> 19/0; <code>cargo fmt --all --check</code> passes; CI green (rust/web).</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.28.3" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-28-2">
+              <summary><strong>v1.28.2</strong><time datetime="2026-11-01">2026-11-01</time><span>Patch release</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Test fixture</strong>: v1.28.1 CI failed in <code>raft_accounts::bucket_quota_is_atomic_on_raft_leader</code> — under concurrent creation the quota rejection could hit <code>r-0</code>, but the test always recreated <code>r-0</code>. It now collects the bucket names that actually succeeded before verifying the quota-full recreate; 5 consecutive local runs and the full file 6/0.</li>
+                  <li><strong>Compatibility</strong>: no functional, config, wire/OSSCTL or data-format changes.</li>
+                  <li><strong>Verification</strong>: <code>cargo test -p oss-server --test raft_accounts</code> 6/0; <code>cargo fmt --all --check</code> passes; CI then found the streaming-limit error-mapping issue in olap_ops, fixed by v1.28.3.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.28.2" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-28-1">
+              <summary><strong>v1.28.1</strong><time datetime="2026-11-01">2026-11-01</time><span>Patch release</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>CI</strong>: install <code>protobuf-compiler</code> so workspace tests can build on GitHub Actions.</li>
+                  <li><strong>Tests</strong>: the xl-s3 minimal quota fixture treats a missing <code>users</code> table as a test environment, <code>lock_ops</code> 6/0; tighten AWS endpoint tests; fix shell local variables in mixed-MPU e2e.</li>
+                  <li><strong>Docs</strong>: delete historical plans and SDD logs, keeping only the Chinese/English READMEs, spec docs (<code>docs/superpowers/specs</code>) and the site.</li>
+                  <li><strong>Compatibility</strong>: no functional, config, wire/OSSCTL or data-format changes.</li>
+                  <li><strong>Verification</strong>: local <code>xl-s3 --test lock_ops</code> 6/0; CI then found the bucket-quota concurrency fixture flaky, fixed by v1.28.2.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.28.1" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-28-0">
+              <summary><strong>v1.28.0</strong><time datetime="2026-11-01">2026-11-01</time><span>Upgrade safety release</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Raft log hardening</strong>: <code>raft_meta.raft_log_format</code> marker (missing/1 = legacy, 2 = compressed/segmented; unknown values fail closed); v1.27 DBs without the marker get 2 written on open when <code>z1:</code> rows or segments are found; append does at most two bounded compaction runs per transaction (newest contiguous run + one older range); 20k-entry soak.</li>
+                  <li><strong>M8 Restore fencing</strong>: follower-initiated <code>TierRestoreDelete</code> uses the applied row's own <code>fence_term</code> under <code>UNFENCED</code> instead of blind term-0 deletion; add a 3-voter failover drill.</li>
+                  <li><strong>AP endpoint identity</strong>: add direct <code>mtls</code> (<code>OSS_AP_MTLS_ENDPOINTS=&lt;sha256&gt;=&lt;vpce&gt;[=&lt;vpc&gt;[=&lt;account&gt;]];...</code>; fingerprint from the rustls handshake) and <code>aws-api</code> (SigV4 calls EC2 <code>DescribeNetworkInterfaces</code>/<code>DescribeVpcEndpoints</code>, source IP→ENI→endpoint, 60s TTL cache, fail-closed, requires client source IP preservation). Real AWS end-to-end acceptance was not run.</li>
+                  <li><strong>CMK→legacy migration</strong>: <code>oss-server cmk rewrap --name &lt;cmk&gt; --to-legacy sse-s3|sse-kms --apply</code> fully re-encrypts every version back to a pre-CMK provider; refuses in-flight MPUs/bucket defaults/missing target provider; does not delete the CMK; meta-only downgrade remains impossible. Offline CLI is standalone-only and rejects <code>[cluster]</code>/<code>[stretch]</code>.</li>
+                  <li><strong>Level C read-only drain</strong>: top-level <code>read_only = true</code>, writes return 503 + <code>x-oss-read-only: 1</code>; GET/HEAD/OPTIONS, exact <code>/api/v1/login</code>, health/metrics and Raft RPC remain available; <code>/health/cluster</code> exposes <code>read_only</code>. Old binaries lack the switch, so mixed versions must remove them from the LB.</li>
+                  <li><strong>JWT rotation</strong>: <code>jwt_previous_secrets</code> multi-key verification (≥32 B, deduped, distinct from <code>jwt_secret</code>), sharing blacklist/expiry; rotation order add→restart→switch→restart→remove after 12h. Login rate limiting and audit remain node-local.</li>
+                  <li><strong>Strict hard quota (feature level 9)</strong>: add <code>AccountUsageReserve/Release/Adjust</code> replicated account-usage ledger (<code>account_usage_ledger</code>, carried in OSSCTL3 snapshots); opt-in <code>[quota].strict = true</code> (or <code>OSS_ACCOUNT_QUOTA_STRICT=1</code>) reserves before Put/Complete/Copy and releases or calibrates on delete/failure; Raft mode requires <code>[raft].feature_level = 9</code>, appends only after all peers reach 9, and level &lt;9 snapshots cannot clear existing ledger rows. The default remains the 30s/60s bounded local cache. Strict mode is conservative: the first touch seeds from up to 60s-old data, unknown-length writes calibrate after write so they can transiently exceed, version-directed/SSE-C deletes do not release, crashes after reserve leave counted usage, and commands are non-idempotent with ambiguous results failing closed without retry; it can over-count/block until manual reconciliation.</li>
+                  <li><strong>Upgrade and ops</strong>: real v1.26.0→current-binary blue-green switch / cold-backup rollback e2e 22/22; <code>scripts/mpu-drain.sh</code> lists/aborts in-flight MPUs (never deletes objects) with self-check 43/0; dual-loopback single→cluster plan/copy/verify/resume e2e 6/6; upgrade preflight 109/0, blue-green preflight 78/0. Mixed v1.16 MPU e2e is written but not run.</li>
+                  <li><strong>Verification</strong>: raft::store 26/0, xl-s3 ap 37/0, m8_ap_trust 22/0, ap_aws 4/0, xl-store cmk 23/0, CLI 18/0, read_only 2/0, config 1/0 (read-only)/2/0 (JWT), jwt_rotation 4/0, lib restore 3/0, raft_restore_failover 1/0, restore/lease 3/0; feature 9 lib quota 2/0, accounts quota 7/0, raft_quota_ledger 4/0, snapshot 18/0, compat 20/0; after merge oss-server --lib 279/0.</li>
+                  <li><strong>Still not delivered</strong>: online cluster CMK→legacy migration, real AWS PrivateLink acceptance, automatic reconciliation/backfill of the strict quota ledger (strict mode over-counts/blocks until manual reconciliation), cluster-wide login rate limiting/audit replication, execution of the mixed v1.16 MPU e2e, arbitrary bidirectional mixed writes; the Raft log format still has no feature-level gate.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.28.0" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+            <details class="changelog-entry" id="v1-27-0">
+              <summary><strong>v1.27.0</strong><time datetime="2026-10-31">2026-10-31</time><span>Distributed storage release</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>feature level 8</strong>: account hard-quota config <code>AccountHardQuotaSet</code> and dynamic VPC endpoint registry <code>VpcEndpointUpsert</code>/<code>VpcEndpointDelete</code> go through Raft; OSSCTL3 snapshots carry <code>vpc_endpoints</code>, and the admin API can list/register/delete. Enabled only when all peers ≥8; one-way gate for old nodes.</li>
+                  <li><strong>Cross-version MPU</strong>: wire-1 owner falls back in a bounded way (pre-stage to disk, 5 GiB cap, MD5 and owner ETag cross-check, v1.16+); owner discovery for bare-UUID ListParts/Complete/Abort and idempotent Complete replay; ≤v1.15 has no MPU RPC and is explicitly unsupported.</li>
+                  <li><strong>Level C / upgrade semantics</strong>: Ext type capability negotiation (<code>x-oss-raft-ext-types</code>, the leader rejects before append based on the declared set of all voters/learners, member preflight); in-flight MPUs count toward CMK references; CMK activation is a point of no return, and <code>cmk rewrap</code> can only bump versions within the same CMK.</li>
+                  <li><strong>AP endpoint identity</strong>: <code>EndpointIdentityVerifier</code> + <code>trusted-proxy</code>; with <code>attested-proxy</code>, the proxy terminating mTLS/PrivateLink inside a trusted CIDR signs a short-lived HS256 JWT (<code>vpce</code>/<code>vpc</code>/<code>account</code>), and the server verifies signature + expiry + claim match, with evidence written to audit. Real AWS PrivateLink API/mTLS certificate→endpoint mapping is still unimplemented.</li>
+                  <li><strong>Raft storage</strong>: snapshots &gt;256 KiB chunked; log entries ≥1024 B compressed to <code>z1:</code>, ≥256 contiguous entries compacted into <code>raft_log_segment</code>, transparent to read/truncate/purge; write transactions changed to <code>BEGIN IMMEDIATE</code>. The new log format is one-way; old binaries cannot read after it is written.</li>
+                  <li><strong>Ops</strong>: <code>upgrade-preflight.sh --health-json/--require-no-mpu</code> enforces the v1.16 data-plane floor and MPU drain; <code>blue-green-preflight.sh</code> is a read-only blue-green readiness gate; <code>oss-server --version</code>; single→cluster plan/resume/verify tools.</li>
+                  <li><strong>Verification</strong>: fmt/clippy <code>-D warnings</code>; oss-server 265/0, xl-store 376/0/1, xl-s3 202/0; m8_ap_trust 18, raft_cutover 7, inventory 12, jobs 11, lifecycle 8, restore lease 3; script self-checks 109/0 and 78/0.</li>
+                  <li><strong>Still not delivered</strong>: arbitrary bidirectional mixed writes, full CMK→legacy migration, real AWS PrivateLink/mTLS certificate mapping, ≤v1.15 MPU, feature-level gating for the Raft log format.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.27.0" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-26-0">
+              <summary><strong>v1.26.0</strong><time datetime="2026-10-31">2026-10-31</time><span>Control-plane release</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>M8 feature level 7</strong>: tier restore post-states (restored/cleanup/rollback) replicate via <code>TierRestoreUpsert</code>/<code>TierRestoreDelete</code>, so leader failover no longer loses in-flight Restore state; <code>schedule_lease</code> adds acquire/renew/takeover (TTL default 30s, <code>OSS_SCHEDULE_LEASE_SECS</code>), and scheduler/inventory/lifecycle/tier sweeps all use lease fencing. Enabled only when all peers ≥7; one-way gate for old nodes; snapshots remain OSSCTL3 with no migration.</li>
+                  <li><strong>Account hard quota</strong>: current-version byte and object-count caps per account, atomically reserved before write and released on delete; cross-node usage aggregates from 30s lazy/60s sampled data, and rejects only on the known lower bound when a peer is unreachable (unknown increments fail open), DB errors fail closed. API <code>PUT /accounts/{id}/hard-quota</code>: standalone writes directly, Raft mode returns 501 for now; enforcement applies once limits are stored.</li>
+                  <li><strong>Legacy account canonicalization worker</strong>: after serve starts, leader-gated backfill of account/member rows; standalone uses one transaction + marker, Raft reuses <code>AccountCreate</code>/<code>AccountMemberAttach</code> with no new commands.</li>
+                  <li><strong>Streaming GET batched reads</strong>: remote EC shards are read multiple blocks at a time per <code>OSS_SHARD_READ_BATCH_BYTES</code> (default 1 MiB, max 16 MiB) to cut RPCs; CRC32C, unit decryption and plaintext SHA-256 unchanged.</li>
+                  <li><strong>Cache/retention/audit</strong>: the MPU index gains a TTL (default 300s) and converges clean/load races; <code>0009</code> adds a <code>(state, updated_at)</code> index for <code>terminal_jobs_before</code>; <code>/metrics</code> exports <code>oss_audit_dropped_total</code>.</li>
+                  <li><strong>Bucket replication</strong>: supports <code>Prefix</code>/<code>Tag</code>/<code>And</code> filters with normalized read-back; the replica is rate-limited by a 256 KiB chunk token bucket sharing remote quota across requests. Tag rules do not replicate delete events (no tag snapshot; marked as a shortcut).</li>
+                  <li><strong>Verification</strong>: fmt/clippy <code>-D warnings</code> pass; xl-store 369/0, xl-s3 194/0, oss-server 248/0; replication 35, accounts 12, 3-voter restore/lease 3, observability 4; full workspace in repo records.</li>
+                  <li><strong>Still not delivered</strong>: Raft-mode hard-quota config command, follower-side immediate cleanup for tier restore (currently converged by the leader), Level C bidirectional mixed writes, cross-version MPU, AP dynamic registry, real PrivateLink, single→cluster tooling.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.26.0" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-25-0" open>
+              <summary><strong>v1.25.0</strong><time datetime="2026-10-31">2026-10-31</time><span>Hardening release</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Full-object GET streaming</strong>: GET without Range streams directly — in 64 KiB blocks for EC and file blocks for legacy parts; encrypted objects decrypt per unit (at most one unit buffered), so memory no longer grows with object size. Per-shard CRC32C and end-of-stream plaintext SHA-256 final verification; probe data shards before the first byte, falling back to a rebuild bounded by <code>OSS_MAX_BUFFERED_GET_BYTES</code>; a missing shard after streaming starts errors without skipping bytes. Range/partNumber remain bounded-buffered, and CopyObject source reads are streaming too.</li>
+                  <li><strong>List key cache and MPU index</strong>: each node lazily loads a per-bucket key set in batches of 1024 keys; <code>OSS_KEY_CACHE_MAX_KEYS</code>/<code>OSS_KEY_CACHE_MAX_TOTAL_KEYS</code> default to 2,000,000 each and <code>OSS_KEY_CACHE_TTL_SECS</code> to 300; over-limit buckets fall back to per-page scanning. The in-flight MPU index is incrementally maintained on create/abort/complete and invalidated in sync after <code>clean</code> reclaims staging areas.</li>
+                  <li><strong>Parallel shard writes</strong>: local-disk/remote-RPC shard writes for an encoded block run concurrently; a single-shard failure voids only that shard, leaving quorum counting unchanged; the power-loss injection test keeps the per-shard sequential path.</li>
+                  <li><strong>Async audit queue</strong>: bounded at 4096 rows, one worker flushes every 100 ms or 256 rows; when full, rows are dropped and counted (warning on first drop and every 1000), and auditing never blocks requests. Only the serve path attaches the worker; tests/offline commands stay synchronous.</li>
+                  <li><strong>feature level 6 JobPurge</strong>: terminal jobs are purged in hourly leader batches per <code>OSS_JOB_RETENTION_DAYS</code> (default 30, 0 disables); only <code>done</code>/<code>error</code>/<code>cancelled</code> are deleted, with inventory/tier/parent references cleared in the same transaction; <code>queued</code>/<code>running</code>/<code>preempted</code> are never deleted. Available only when all peers ≥6; one-way gate.</li>
+                  <li><strong>Authorization, DoS and ops audit fixes</strong>: complete the S3 operation authorization mapping for Select/encryption/notifications/replication/policy/ListBuckets; unmapped operations and bucket-less sessions fail closed; CopyObject pre-HEAD cap; GET conditions and TOCTOU share meta; login body size cap and Argon2id semaphore offload; listing caps; Docker secrets 0700/0600, JWT placeholder fail-closed, compose healthcheck and loopback ports; console lazy routes and infinite pagination.</li>
+                  <li><strong>Verification</strong>: fmt/clippy <code>-D warnings</code> pass; xl-store 363, xl-s3 189 + object_ops 57, oss-server 240 + contract/audit/M8/Raft suites all pass; kill9 passes.</li>
+                  <li><strong>Still not delivered</strong>: tier restore post-state and schedule lease/takeover, hard byte/object-count quotas, real PrivateLink, AP dynamic registry (needs feature 7), full data-plane rolling upgrades.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.25.0" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-24-0" open>
+              <summary><strong>v1.24.0</strong><time datetime="2026-10-30">2026-10-30</time><span>Feature release</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>M8-2 inventory run-state replication (feature level 5)</strong>: <code>inventory_runs</code>/<code>inventory_cursors</code>/<code>inventory_incremental</code> replicate via level-5 Raft commands, leader read-modify-write goes through the facade, followers fail closed; whole-batch read-only preflight, zero-write Conflict, monotonic state/watermark; a separate <code>m8_inventory_activated</code> marker, and first activation of config 5 requires all three tables to be empty. v1.23.0 (feature 4) will not receive Inventory*; old local inventory history is not migrated.</li>
+                  <li><strong>lifecycle cursor replication (feature level 5)</strong>: <code>lifecycle_cursors</code> replicate via level-5 commands, real sweeps go through the facade; first feature-5 activation clears v1.23.0's leftover local cursors (rescan is safe).</li>
+                  <li><strong>Bucket delete consistency</strong>: bucket deletion cascades inventory/tier rows only in the apply-side <code>delete_bucket_cascade</code> transaction, removing local direct deletes on serving nodes; follower forwarding is consistent and recreated same-run_key entries do not reuse ids.</li>
+                  <li><strong>Tests</strong>: after merge oss-server 70 suites / 0 failed; clippy/fmt 0; the sync_gate fixed-sleep flake is replaced by polling for deleting.</li>
+                  <li><strong>Enabling prerequisites</strong>: feature 5 is a one-way gate (old nodes refuse to start); before enabling, upgrade the whole cluster and remove/upgrade old nodes, and set <code>[raft].feature_level=5</code> explicitly; old local inventory/lifecycle history is not migrated.</li>
+                  <li><strong>Still not delivered</strong>: schedule lease/takeover, tier restore post-state, hard byte/object quotas, real PrivateLink, AP dynamic registry (needs feature ≥6).</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.24.0" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-23-0" open>
+              <summary><strong>v1.23.0</strong><time datetime="2026-10-30">2026-10-30</time><span>Feature release</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>M8-2 job run-state replication (feature level 4)</strong>: <code>jobs</code>/<code>job_tasks</code> and the <code>tier_restores</code> accepted by Restore replicate via level-4 Raft commands with follower apply; job engine and console/API read-modify-write go through the JobState facade, with a leader barrier + monotonic gate against rollback. Replication starts only when all peers ≥4; v1.22 and earlier advertise 3, the leader's effective level is 3, and Job* is rejected before append. Before enabling, upgrade the whole cluster, remove/upgrade old nodes and set <code>[raft].feature_level=4</code> explicitly (one-way gate; old nodes refuse to start afterwards).</li>
+                  <li><strong>Activation guard</strong>: <code>m8_runstate_activated</code> is set only by level-4 snapshot install, cutover/force-recover explicit seed, or an applied level-4 command; nodes configuring 4 reject level-3 snapshots carrying run-state rows; fail closed at startup if any of the four tables is non-empty or if an inventory/tier <code>job_id</code> dangles (with cleanup/export-reload guidance).</li>
+                  <li><strong>Retry jitter fix</strong>: task-failure backoff jitter used Unix seconds <code>now%1000</code>, actually 0–999 seconds; changed to deterministic 0–9 seconds jitter so the default 3 retries no longer drag out to half an hour.</li>
+                  <li><strong>Verification</strong>: LC-4 rollback matrix e2e 70/0/0 (v1.20.1 old endpoint); single→cluster re-ingest 4 nodes×3 drives e2e 8/8; after merge oss-server 68 suites/0 failed, clippy/fmt 0.</li>
+                  <li><strong>Boundaries</strong>: inventory/lifecycle run-state and lease takeover are not replicated; hard byte/object quotas, real PrivateLink, AP dynamic registry (needs feature ≥5) remain undelivered.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.23.0" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-22-0" open>
+              <summary><strong>v1.22.0</strong><time datetime="2026-10-29">2026-10-29</time><span>Feature release</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Bucket-count hard quota concurrency fix</strong>: Raft decides atomically before leader append (serializing only BucketCreate, no new ControlResponse variant, so mixed versions do not diverge); standalone counts+inserts inside a <code>BEGIN IMMEDIATE</code> write lock.</li>
+                  <li><strong>Follower permission catch-up</strong>: <code>require_manager</code>/<code>require_member</code> first catches up to the leader's applied point when the local member row misses, before deciding — fixing false 403s from lagging replicas; timeouts still fail closed.</li>
+                  <li><strong>tier-audit</strong>: add read-only <code>oss-server tier-audit [--json]</code>, listing archived versions not bound to a source whole-object digest (legacy parts / empty sha), exiting 1 when any are found; does not backfill meta.</li>
+                  <li><strong>Upgrade preflight</strong>: <code>scripts/upgrade-preflight.sh</code> checks existing bare-UUID MPUs, M6 remotes without <code>site_token</code>, M7 unmapped REPLICA; read-only, 67 self-checks.</li>
+                  <li><strong>Single→cluster re-ingest</strong>: <code>scripts/single-to-cluster.sh</code> one-way copies current-version objects; versioned/object-locked buckets fail closed; historical versions/ACLs/policies/encryption etc. are not preserved (explicitly not a lossless migration).</li>
+                  <li><strong>Level C</strong>: v1.20.1 ↔ v1.21.1 control-plane mixed-version verification passes (147/0/0); the v1.13.1 old endpoint is no longer supported.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.22.0" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-21-1" open>
+              <summary><strong>v1.21.1</strong><time datetime="2026-10-29">2026-10-29</time><span>Docs patch</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li>No code changes: after v1.21.0 only docs and the site were synced, with references to the removed old compatibility line cleaned up; the version is bumped uniformly to 1.21.1.</li>
+                  <li>Features and boundaries are the same as v1.21.0; full tests and gates reuse v1.21.0 results.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.21.1" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-21-0" open>
+              <summary><strong>v1.21.0</strong><time datetime="2026-10-28">2026-10-28</time><span>Feature release</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>M8-3 console consistent reads</strong>: GET/HEAD with <code>?consistent=1</code> first does a bounded catch-up (2s) before reading locally, failing closed with 503 on failure/no leader; console responses carry <code>x-oss-applied-index</code>; the default remains follower weak reads.</li>
+                  <li><strong>Account admin UI</strong>: account list/create/rename/enable-disable/delete, members, bucket-count quota, soft byte quota and usage (<code>web/src/pages/Accounts.tsx</code>).</li>
+                  <li><strong>tier archive/direct-read digest binding (C1–C4)</strong>: archive replicas bind the source object's committed whole-object SHA-256; the gap where old code could silently archive a corrupt <code>part.1</code> is closed; legacy <code>parts=Some</code>/empty digests are skipped.</li>
+                  <li><strong>AP VPC endpoint registry</strong>: static <code>[[ap.vpc_endpoints]]</code>, R1–R7 fail-closed, account binding and audit; this is a registration assertion, not cryptographic endpoint identity.</li>
+                  <li><strong>Raft follower catch-up</strong>: when the local row misses, <code>attach_member</code> and <code>set_member_status</code> wait for local apply to catch up to the leader before rechecking, fixing false 404s from lagging followers.</li>
+                  <li><strong>e2e_m9 S9</strong>: fsck <code>--repair</code> recheck, commit ≥9 slots, B second-node identity; stretch run <strong>64 PASS / 0 FAIL / 1 SKIP</strong>.</li>
+                  <li><strong>Not delivered</strong>: hard byte/object-count quotas, real-time M8-2 run-state replication, full Level C bidirectional mixed writes, real PrivateLink identity, single→cluster tooling.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.21.0" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-20-1" open>
+              <summary><strong>v1.20.1</strong><time datetime="2026-10-28">2026-10-28</time><span>Patch</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Account soft byte quota (AC-2)</strong>: add read-only <code>GET /accounts/{id}/usage</code> (sum of current-version object bytes; paginated; <code>complete=false</code> and a <code>partial</code> header when a peer is lost in a cluster) and a separate config route <code>PUT /accounts/{id}/soft-quota</code> (body requires <code>soft_byte_quota: N|null</code>); add level-3 <code>ControlCommand::AccountSetSoftQuota</code>. Soft quota only warns and does not block writes, and does not clear the old <code>/quota</code> (and vice versa); old nodes cannot decode the new command, so the whole cluster must be upgraded before using it during a mixed-version window.</li>
+                  <li><strong>Shrink 4→3 real-process e2e</strong>: add <code>tests/e2e_m3_shrink.sh</code> covering maintenance → plan → apply/verify → pre-commit rollback → commit writes topo v4 → new config read-back → old config/retired node fail-closed; after review hardening, the real binary reports <strong>97 PASS / 0 FAIL / 0 SKIP</strong>.</li>
+                  <li><strong>v1.20.0 source-archive fix</strong>: v1.20.0's <code>Cargo.lock</code> mistakenly pinned dependency <code>either</code> to a nonexistent 1.20.0, breaking builds from the tag; v1.20.1 restores 1.19.0 and passes <code>cargo metadata --locked</code> plus focused tests. Do not use the v1.20.0 source package.</li>
+                  <li><strong>Not delivered</strong>: hard byte quota, object-count quota, web accounts/usage UI, cross-account sharing, canonicalization worker; M8 multi-node runtime and the Level C patch line remain as planned.</li>
+                  <li><strong>Compatibility</strong>: no breaking config changes; topo v4 semantics unchanged; a new level-3 command variant is added, so all nodes must be upgraded before configuring soft quota in a mixed-version window.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.20.1" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-20-0" open>
+              <summary><strong>v1.20.0</strong><time datetime="2026-10-27">2026-10-27</time><span>Wave 2 fixes</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>DP-2 mesh inbound TLS hot rotation</strong>: add <code>Tls::mesh_server_watch()</code> and <code>xl-client::serve_tls_watch</code>; each inbound connection takes the current rustls config (ALPN h2, 1024 concurrent handshake cap); the mTLS client-CA applies to new connections while old connections keep old material until they close naturally. Test <code>tls_mesh_inbound</code> has 3 cases.</li>
+                  <li><strong>Real rolling e2e</strong>: add <code>tests/e2e_dproll.sh</code> (3 nodes same version, A/B data + C witness; PUT/GET/List V1/V2/MPU/version delete; per-node TERM restart; reads stay up, sync writes 503 fail-closed), final tree <strong>116 PASS / 0 FAIL</strong>; <code>tests/e2e_m9_rolling.sh</code> with the old v1.13.1 binary <strong>64 PASS / 0 FAIL / 4 documented SKIP</strong>.</li>
+                  <li><strong>Account write path moves to Raft</strong>: 7 level-3 <code>ControlCommand</code>s (Create/Update/SetQuota/Delete/MemberAttach/MemberSetStatus/UserCreate), with apply keyed by the natural username key; <code>accounts_api</code> write routes all go through <code>ControlPlane</code> (standalone and Raft share one transaction); follower 503 + leader hint; fresh Raft startup atomically writes <code>accounts_canonical_v1</code>; OSSCTL3 snapshots carry account rows.</li>
+                  <li><strong>Shrink topology v4 + offline apply</strong>: <code>.oss.sys/topo</code> upgrades to v4 (<code>set=/node=/slot=/epoch=/hash=</code>, including <code>set=</code> even when set is 0 so the v1.19 parser refuses to start); <strong>written only by <code>cluster-shrink commit</code></strong>, startup only validates the legacy triple without rewriting, and the old binary can be rolled back before commit; add <code>apply/verify/commit/rollback</code> (CRC32C, EC rebuild, resumable, receipt, namespace recheck before commit, rollback refused after commit).</li>
+                  <li><strong>Review fixes</strong>: remove startup-time eager v2/v3→v4 upgrade (avoiding forged commits and broken rollback); <code>/api/v1/cluster/status</code> fingerprint reads only the on-disk topo; account API HTTP 400/404 wording compatibility; skip the lagging local pre-check in Raft mode.</li>
+                  <li><strong>Not delivered</strong>: shrink 4→3 loopback e2e, single→cluster (still re-ingest), M8 multi-node runtime (lease/worker takeover), Level C patch line v1.13.2/CMK/three-binary e2e, soft byte quota and cross-account sharing, AP real PrivateLink identity, tier direct-read off by default.</li>
+                  <li><strong>Compatibility</strong>: no breaking config changes; topo v4 is fail-closed for old binaries, and rollback to v1.19 is only supported before commit, not after; OSSCTL3/level 3 environments still cannot roll back to v1.18 or earlier.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.20.0" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-19-0" open>
+              <summary><strong>v1.19.0</strong><time datetime="2026-10-26">2026-10-26</time><span>Wave 1 foundation</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Data plane (DP-1)</strong>: NodeHealth advertises <code>data_wire_version</code> / <code>topo_epoch</code> / <code>topo_hash</code>; placement v2 fails closed on mixed-version peers; ListObjects V1 degradation header <code>x-oss-degraded: list-marker</code> with marker advance; ListObjectVersions fails closed on old peers; ListMultipartUploads degrades to a union with <code>x-oss-degraded: mpu-union</code>; MPU forwarding gated.</li>
+                  <li><strong>Control plane</strong>: capability levels 1..3 and OSSCTL3 snapshots (opaque extension area); <code>ControlCommand::Ext</code> container (leader pre-rejects unregistered type_ids, production registry is empty, 24 MiB cap, apply fail-stop).</li>
+                  <li><strong>Tenancy foundation</strong>: 0005/0006 account schema, canonical marker <code>accounts_canonical_v1</code>, standalone startup backfill v1/v2; OSSCTL3 <code>ControlData.accounts/account_members</code> and install/export/cutover provenance checks.</li>
+                  <li><strong>M8 run-state</strong>: nine runtime tables exported/installed via the <code>m8.runstate</code> OSSCTL3 extension (≤64 MiB, semantic validation, atomic install, feature 3 gated).</li>
+                  <li><strong>Shrink foundation</strong>: <code>maintenance = true</code> containment mode; <code>[cluster].epoch</code> + <code>[[cluster.slots]]</code> explicit topology; <code>cluster-shrink plan</code> read-only validation and plan report.</li>
+                  <li><strong>Not delivered</strong>: shrink <code>apply/verify/commit/rollback</code>, Raft tenant account API/commands and canonicalization worker, M8 multi-node runtime, production-grade Level C Ext commands, TLS material hot rotation and real-binary data-plane rolling e2e.</li>
+                  <li><strong>Compatibility</strong>: no breaking config changes; the <code>feature_level</code> range extends to 1..=3, old configs defaulting to 1 behave unchanged; OSSCTL3/level 3 environments cannot roll back to v1.18 or earlier; maintenance mode and <code>[raft]</code> are mutually exclusive.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.19.0" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-18-0" open>
+              <summary><strong>v1.18.0</strong><time datetime="2026-10-25">2026-10-25</time><span>Docs slim-down</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>README</strong>: remove &ldquo;current progress&rdquo;, acceptance scripts, implementation plans and version history; keep features, configuration, operations and protocol sections.</li>
+                  <li><strong>English README</strong>: cleaned up in sync, with cross-links to the Chinese README.</li>
+                  <li><strong>Site</strong>: version numbers, download links, changelog and social preview updated to v1.18.0.</li>
+                  <li><strong>Compatibility</strong>: no code, protocol, config or deployment changes.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.18.0" target="_blank" rel="noopener">GitHub Release</a> · README: <code>README.md</code> / <code>README.en.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-17-0" open>
+              <summary><strong>v1.17.0</strong><time datetime="2026-10-24">2026-10-24</time><span>Architecture slice</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Accounts / identity</strong>: multi-tenant account MVP (accounts/account_members, status and bucket-count quota, derived ARN backfill, all-chain fail-closed for disabled accounts; account writes do not participate in Raft); AP cross-account account-root principal and <code>aws:SourceVpce</code> source proof; WebIdentity JWKS hot reload, <code>email_verified</code> and per-IP rate limiting.</li>
+                  <li><strong>Data plane / control plane</strong>: DP-0 data-plane wire version handshake (mixed version 503 <code>peer_incompatible</code>, probe budget 100ms); M8 run-state fencing epoch; M7 unmapped REPLICA reconciliation (admin list/named delete, dry-run by default); OSSCTL2 export records <code>activation_level</code>.</li>
+                  <li><strong>Storage / ops</strong>: tier chunk-hash metadata and archive direct Range reads (off by default, per-chunk SHA-256, drift fails closed); CMK offline <code>scan/rewrap/delete/trash</code>; Batch <code>preempted</code> run-state display and cross-account notification boundary.</li>
+                  <li><strong>Security</strong>: SSE-C MPU cross-node forces mesh TLS; <code>x-amz-replication-status: REPLICA</code> only applies under site-token auth; AP SourceVpce requires explicit proof, not PrivateLink identity.</li>
+                  <li><strong>Verification</strong>: full S3 e2e 38 sections RC=0 (including Kafka three-phase, dual-instance replication and §20 tags); M9 78/59/133/65 (rolling first run 64/1/4 was a high-load polling timeout, rerun 65/0/4); M8 e2e PASS 4633s (Tier=ran + M6/M7 smoke); E2E_LONG 100×100MB passes (with interruption retry); lib tests xl-store 300 (1 ignored) / xl-s3 176 / oss-server 179.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.17.0" target="_blank" rel="noopener">GitHub Release</a> · Acceptance record: <code>docs/superpowers/specs/2026-10-23-capability-gaps-acceptance.md</code> §13; architecture backlog: <code>docs/superpowers/specs/2026-10-24-architecture-backlog.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-16-0" open>
+              <summary><strong>v1.16.0</strong><time datetime="2026-10-24">2026-10-24</time><span>Backlog round 2</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>Protocol / identity</strong>: STS <code>AssumeRoleWithWebIdentity</code> (local JWKS, RS256/ES256, strict iss/aud/kid/exp, RoleArn→claim mapping, off by default); S3 Select BZIP2 input (multi-stream, 512MiB decompression budget).</li>
+                  <li><strong>Data plane / control plane</strong>: MPU cross-node owner routing and streaming forwarding; CMK safe delete and per-version rewrap; OSSCTL2 snapshots + LC-0 export/cutover/force-recover provenance checks; M6 <code>site_token</code> remote same-origin version/version delete/metadata; M8 singleton job leader gating.</li>
+                  <li><strong>TLS / ops</strong>: hot reload for mesh gRPC clients and Kafka TLS clients; tier staging sweep, disk reservation and 0600; AP trusted peer CIDRS.</li>
+                  <li><strong>Batch</strong>: cooperative priority preemption (same submitter, action boundary, no duplicate side effects) and cross-account manifest authorization; priority limited to <code>-100..=100</code>, new run state <code>preempted</code>.</li>
+                  <li><strong>Security</strong>: independent review 0 Critical/High, 2 Medium (replica accidental deletion, cross-tenant preemption) plus L-1/L-2 fixed and re-reviewed; M6 SSE-C/KMS replication permanent dead-letter.</li>
+                  <li><strong>Verification</strong>: full S3 e2e 38 sections RC=0; E2E_LONG 100×100MB passes; M8 e2e PASS 4742s (Tier=ran + M6/M7 smoke); M9 78/59/133/65; lib tests 282/163/168; fmt/clippy 0 warnings.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.16.0" target="_blank" rel="noopener">GitHub Release</a> · Acceptance record: <code>docs/superpowers/specs/2026-10-23-capability-gaps-acceptance.md</code> §12; architecture backlog: <code>docs/superpowers/specs/2026-10-24-architecture-backlog.md</code>.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-15-0" open>
+              <summary><strong>v1.15.0</strong><time datetime="2026-10-24">2026-10-24</time><span>Hardening wrap-up</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>AP / accounts</strong>: AP anonymous access (policy ∩ bucket policy), account namespace v1, SourceVpc source proof, cache TTL/negative cache, deny-by-default without policy, legacy <code>*-s3alias</code> fallback, XFF hops/CIDR trust chain.</li>
+                  <li><strong>TLS / encryption</strong>: private key 0600 enforced, CA dual-trust rotation, hot reload for primary listener and outbound clients; SSE-KMS explicit CMK and named-ring rotation (old versions retained for decryption).</li>
+                  <li><strong>Data plane / jobs</strong>: tier streaming transfer and restore, Batch per-action bucket notifications, multi-site version-directed delete and metadata replication, Select Parquet, GC secondary snapshot, lifecycle cursor, AbortMPU.</li>
+                  <li><strong>Inventory</strong>: incremental watermark (node-local) and cross-account targets (admin-configurable only, source/target accounts rechecked at runtime).</li>
+                  <li><strong>Control-plane rolling upgrade</strong>: <code>BucketSetLifecycleV2</code> correctly marks feature level 2; snapshots, cutover and force-recover fail closed on level-2 data.</li>
+                  <li><strong>Verification</strong>: strong-consistency sync/stretch/recovery/rolling 78/59/133/65 PASS; control-plane e2e PASS (4433s); full S3 e2e 38 sections RC=0; lib tests 268/150/152; Playwright 9/9.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.15.0" target="_blank" rel="noopener">GitHub Release</a> · Acceptance record: <code>docs/superpowers/specs/2026-10-23-capability-gaps-acceptance.md</code>; full configuration and boundaries in the README.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-14-0" open>
+              <summary><strong>v1.14.0</strong><time datetime="2026-10-23">2026-10-23</time><span>Capability gaps cleared</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>S3</strong>: ListObjects v1; UploadPartCopy; ListMultipartUploads (cluster union); GET/HEAD <code>partNumber</code>; multi-range Range degraded to whole object and HEAD Range; versioning three states / Suspended; noncurrent lifecycle; anonymous Principal; Put/GetObjectRetention and console lock status; <code>s3:ObjectAccessed:*</code> events.</li>
+                  <li><strong>TLS</strong>: full chain for listeners, witness, Raft/mesh, site/repl/tier outbound and Kafka SASL/SSL; plaintext remains when <code>[tls]</code> is not configured.</li>
+                  <li><strong>Control plane</strong>: Inventory Parquet/Hive; tier local cold-disk pool and remote GC; full lifecycle Filter / Date / multiple transitions and console editor; Batch/Object Lambda WASM (<code>olap-wasm</code>); AP DeleteObjects, <code>-s3alias</code> and SourceIp.</li>
+                  <li><strong>Strong consistency</strong>: control-plane rolling-upgrade compatibility window (wire/feature headers, <code>feature_level</code> gating, member preflight, runbook and e2e scripts); the data plane is still not rolling.</li>
+                  <li><strong>Security</strong>: AP authorization/execution consistency, SourceIp fail-closed, anonymous audit rate limiting; acceptance 0 Critical, 2 High fixed and re-reviewed.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.14.0" target="_blank" rel="noopener">GitHub Release</a> · Acceptance record: <code>docs/superpowers/specs/2026-10-23-capability-gaps-acceptance.md</code>; full configuration and boundaries in the README.</p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-13-1" open>
+              <summary><strong>v1.13.1</strong><time datetime="2026-10-22">2026-10-22</time><span>Disaster recovery and control-plane hardening</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li>Force recovery freezes a baseline snapshot after initialization and clears the log; new learners obtain recovered rows from the snapshot.</li>
+                  <li>Raft RPC adds target node id validation, so a B′ reusing an old endpoint no longer triggers an openraft log rollback panic.</li>
+                  <li>Forwarded control writes and member operations also validate the target node; stretch pairing identity becomes mirror comparison.</li>
+                  <li>Cutover dry-run outputs field-level conflicts; raft/sync metrics gain semantic descriptions.</li>
+                  <li>11-table three-way field-level diff and disaster-recovery e2e enter acceptance.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.13.1" target="_blank" rel="noopener">GitHub Release</a></p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-13-0" open>
+              <summary><strong>v1.13.0</strong><time datetime="2026-10-22">2026-10-22</time><span>Synchronous strong consistency</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li>Sync buckets: remote-first PUT/MPU/Copy/delete, unified origin version id, remote failure returns 503.</li>
+                  <li>Stretch 2×6: two sites with 6 drives each, EC 8+4, single-site failure fails closed.</li>
+                  <li>3-voter Raft control plane: A/B data sites + C witness, quorum 2, membership change and leader single-hop forwarding.</li>
+                  <li>11-table logical snapshot, site-replication to Raft cutover, raft-export, raft-force-recover, sync-reconcile.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.13.0" target="_blank" rel="noopener">GitHub Release</a></p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-12-0">
+              <summary><strong>v1.12.0</strong><time datetime="2026-10-20">2026-10-20</time><span>Control plane</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li>Access points and Object Lambda, access point policies and routing.</li>
+                  <li>S3 Batch Operations, Inventory, tiered Transition and Restore.</li>
+                  <li>Console adds access points, jobs, tiering, inventory, notifications, audit and settings pages.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.12.0" target="_blank" rel="noopener">GitHub Release</a></p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-11-0">
+              <summary><strong>v1.11.0</strong><time datetime="2026-10-18">2026-10-18</time><span>Multi-site async replication</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li>Site pairs, LWW control-plane changelog, snapshot shipping and object replication outbox.</li>
+                  <li>Disconnect backlog, catch-up after restart, marker and concurrent same-key cases.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.11.0" target="_blank" rel="noopener">GitHub Release</a></p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-10-0">
+              <summary><strong>v1.10.0</strong><time datetime="2026-10-18">2026-10-18</time><span>Data flow</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li>Event notifications and Kafka delivery, dead letters and cursor state.</li>
+                  <li>S3 Select queries and bucket replication.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.10.0" target="_blank" rel="noopener">GitHub Release</a></p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-9-0">
+              <summary><strong>v1.9.0</strong><time datetime="2026-10-17">2026-10-17</time><span>Security and locking</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li>SSE-S3, SSE-KMS and key vault; access keys encrypted at rest.</li>
+                  <li>Object lock, STS temporary credentials and bucket policy audit.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.9.0" target="_blank" rel="noopener">GitHub Release</a></p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-8-0">
+              <summary><strong>v1.8.0</strong><time datetime="2026-10-16">2026-10-16</time><span>Extension pack and security slices</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li>Extension packs C1-C5 and cluster fixes.</li>
+                  <li>Security slices 0-2: row consistency, key vault and encrypted data plane.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.8.0" target="_blank" rel="noopener">GitHub Release</a></p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="v1-7-0">
+              <summary><strong>v1.7.0</strong><time datetime="2026-10-15">2026-10-15</time><span>Operations and IAM</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li>Observability, streaming paths, versioning, heal/scrub, expansion and lifecycle.</li>
+                  <li>Bucket policies, audit, multi-set and ops wrap-up.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases/tag/v1.7.0" target="_blank" rel="noopener">GitHub Release</a></p>
+              </div>
+            </details>
+
+            <details class="changelog-entry" id="earlier">
+              <summary><strong>Earlier versions</strong><time>2026-10-12 to 2026-10-14</time><span>v1.0.0 to v1.6.0</span></summary>
+              <div class="entry-body">
+                <ul>
+                  <li><strong>v1.6.0</strong>: Docker secrets auto-generated and persisted to disk; legacy cleanup.</li>
+                  <li><strong>v1.5.0</strong>: distributed three slices, Docker Compose and console overhaul.</li>
+                  <li><strong>v1.4.0</strong>: three-facet permission system, multi-drive and EC wrap-up.</li>
+                  <li><strong>v1.3.0</strong>: S3 protocol completion, Content-MD5, checksum, Range and response-content-*.</li>
+                  <li><strong>v1.2.1 / v1.2.0</strong>: dependency upgrades and aetherupload protocol migration.</li>
+                  <li><strong>v1.1.0 to v1.1.2</strong>: Multipart, Range GET, streaming PUT, metadata and orphan reclamation; the project is named TunTun.</li>
+                  <li><strong>v1.0.0</strong>: single-drive object storage kernel, S3 CRUD and SigV4.</li>
+                </ul>
+                <p><a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">All Releases</a></p>
+              </div>
+            </details>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div class="footer-brand">
+          <img src="../assets/img/pet/smile.svg" data-static="../assets/img/pet/static/smile.png" width="360" height="400" alt="" decoding="async">
+          <p>TunTun (oss): an S3-compatible distributed object storage system written in Rust. It swallows objects into its buckets — and keeps consistency intact.</p>
+          <p class="footer-meta">Apache-2.0 · Rust 2024 · v1.34.1</p>
+        </div>
+        <div class="footer-links">
+          <h2>Docs</h2>
+          <a href="install.html">Install</a>
+          <a href="usage.html">Usage</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="api.html">API docs</a>
+        </div>
+        <div class="footer-links">
+          <h2>Project</h2>
+          <a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">Releases</a>
+          <a href="https://github.com/erikwang2013/oss/issues" target="_blank" rel="noopener">Issues</a>
+          <a href="https://erik.xyz" target="_blank" rel="noopener">Erik</a>
+        </div>
+      </div>
+      <div class="wrap footer-legal">
+        <div class="footer-info" id="busuanzi">
+          <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+          <span id="busuanzi_container_site_pv">Total site visits <b id="busuanzi_value_site_pv">0</b> 👀</span>
+          <span class="dot">·</span>
+          <span id="busuanzi_container_site_uv">Visitors <b id="busuanzi_value_site_uv">0</b> 🧑‍🚀</span>
+        </div>
+        <div class="legal-links">
+          <a href="https://beian.miit.gov.cn" target="_blank" rel="noopener">粤ICP备2020136226号-10</a>
+          <span>·</span>
+          <a href="https://erik.xyz" target="_blank" rel="noopener">Erik</a>
+          <span>·</span>
+          <span>© <span data-year>2026</span> oss</span>
+        </div>
+      </div>
+    </footer>
+
+    <button class="to-top" id="to-top" type="button" aria-label="Back to top" hidden>
+      <img src="../assets/img/mascot.svg" data-static="../assets/img/mascot-static.png" width="560" height="560" alt="" decoding="async">
+    </button>
+
+    <script src="../assets/js/site.js" defer></script>
+    <script src="../assets/js/search.js" defer></script>
+  </body>
+</html>

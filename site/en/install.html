@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eef3f8" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d1a2b" media="(prefers-color-scheme: dark)">
+    <meta name="author" content="Erik">
+    <meta property="og:locale" content="en_US">
+    <meta name="color-scheme" content="light dark">
+    <title>Install oss (TunTun) | Docker, Crates.io, and Source Build</title>
+    <meta name="description" content="oss (TunTun) installation docs: one-command Docker Compose startup, crates.io install, Rust source build, first admin initialization, creating access keys, connecting aws-cli, full-link TLS, and stop-the-world blue-green / feature-level upgrades.">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="keywords" content="oss install,Docker Compose,crates.io,cargo install,Rust object storage,S3 server,TunTun,TLS,Raft,stop-the-world blue-green upgrade">
+    <link rel="canonical" href="https://oss.erik.xyz/en/install.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://oss.erik.xyz/install.html">
+    <link rel="alternate" hreflang="en" href="https://oss.erik.xyz/en/install.html">
+    <link rel="alternate" hreflang="x-default" href="https://oss.erik.xyz/install.html">
+    <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="oss (TunTun)">
+    <meta property="og:title" content="Install oss (TunTun)">
+    <meta property="og:description" content="Three install paths — Docker Compose, crates.io, and source build — with first start, S3 client connection, TLS, and stop-the-world blue-green upgrades.">
+    <meta property="og:url" content="https://oss.erik.xyz/en/install.html">
+    <meta property="og:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Install oss (TunTun) | Docker, Crates.io, and Source Build">
+    <meta name="twitter:description" content="Three install paths — Docker Compose, crates.io, and source build — with first start, S3 client connection, TLS, and stop-the-world blue-green upgrades.">
+    <meta name="twitter:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
+    <link rel="stylesheet" href="../assets/css/site.css">
+    <noscript><style>[data-reveal]{opacity:1;transform:none}</style></noscript>
+    <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://oss.erik.xyz/en/"},{"@type":"ListItem","position":2,"name":"Install","item":"https://oss.erik.xyz/en/install.html"}]}
+  </script>
+</head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./" aria-label="oss (TunTun) home">
+          <img class="brand-pet" src="../assets/img/mascot.svg" data-static="../assets/img/mascot-static.png" width="34" height="34" alt="">
+          <span class="brand-word">oss<span>TunTun</span></span>
+        </a>
+        <nav class="nav" aria-label="Main navigation">
+          <a href="index.html">Home</a>
+          <a href="index.html#intro">Intro</a>
+          <a href="index.html#features">Features</a>
+          <a href="index.html#iterations">Iterations</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="install.html" aria-current="page">Install</a>
+          <a href="usage.html">Usage</a>
+          <a href="api.html">API docs</a>
+          <a href="index.html#download">Download</a>
+        </nav>
+        <div class="header-actions">
+          <a class="btn btn-ghost btn-sm" href="../install.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+          <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+        </div>
+      </div>
+      <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
+        <a href="index.html">Home</a>
+          <a href="index.html#intro">Intro</a>
+          <a href="index.html#features">Features</a>
+        <a href="index.html#iterations">Iterations</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="install.html" aria-current="page">Install</a>
+        <a href="usage.html">Usage</a>
+        <a href="api.html">API docs</a>
+        <a href="../install.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+        <a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">Download v1.34.1</a>
+      </nav>
+    </header>
+    <div id="top-sentinel" aria-hidden="true"></div>
+
+    <main id="main">
+      <div class="doc-hero">
+        <div class="wrap">
+          <h1>Install TunTun</h1>
+          <p>Three paths: Docker Compose is the fastest, crates.io installs directly with <code>cargo install</code>, and a source build suits code changes and single-machine debugging. The first start automatically creates the data directory, staging directory, and admin account.</p>
+        </div>
+      </div>
+
+      <div class="wrap doc-layout">
+        <aside class="doc-nav" aria-label="On this page">
+          <a href="#requirements">Requirements</a>
+          <a href="#docker">Docker Compose</a>
+          <a href="#crates">Crates.io</a>
+          <a href="#source">Source Build</a>
+          <a href="#first-run">First Start</a>
+          <a href="#access-key">Create an Access Key</a>
+          <a href="#connect">Connect S3</a>
+          <a href="#tls">TLS Transport</a>
+          <a href="#cluster">Clustering &amp; Strong Consistency</a>
+          <a href="#download">Download &amp; Versions</a>
+        </aside>
+
+        <article class="prose">
+          <h2 id="requirements">Requirements</h2>
+          <p>The server is a single Rust binary. Control metadata lives in the object control root <code>&lt;data_dir&gt;/.oss.sys/control/</code> and node-local operational state in <code>&lt;data_dir&gt;/.oss.sys/local/</code>; SQLite is no longer used as of v1.32.0. For production we recommend Linux x86_64 or arm64 with at least 2 GB of memory, and data drives sized to your workload.</p>
+          <ul>
+            <li>Docker path: Docker Engine and Compose v2.</li>
+            <li>Source / crates.io path: Rust 1.96 or newer, plus protoc.</li>
+            <li>Clients: aws-cli, rclone, or any S3 SDK that supports a custom endpoint.</li>
+          </ul>
+
+          <h2 id="docker">Docker Compose</h2>
+          <p>The repository ships a single-node compose setup with oss-server and the console. Data and staging live in named volumes; the first start generates the admin password.</p>
+          <div class="code-card">
+            <div class="code-head"><span>Terminal</span><button class="copy-btn" type="button" data-copy="#code-install-docker">Copy</button></div>
+            <pre><code id="code-install-docker">git clone https://github.com/erikwang2013/oss.git
+cd oss
+docker compose up -d --build
+
+# View the auto-generated admin account and password
+cat docker/secrets/generated.env</code></pre>
+          </div>
+          <div class="callout">
+            <img src="../assets/img/pet/knock.svg" data-static="../assets/img/pet/static/knock.png" width="360" height="400" alt="" decoding="async">
+            <p>Default ports: S3 and the control plane on <code>9000</code>, the console on <code>8080</code>. The config file is bind-mounted read-only from <code>docker/oss.toml</code>; edit it and restart the container.</p>
+          </div>
+
+          <h2 id="crates">Crates.io</h2>
+          <p>The three crates are published on crates.io: <a href="https://crates.io/crates/oss-server" target="_blank" rel="noopener">oss-server</a>, <a href="https://crates.io/crates/xl-s3" target="_blank" rel="noopener">xl-s3</a>, <a href="https://crates.io/crates/xl-store" target="_blank" rel="noopener">xl-store</a>. Requires Rust 1.96+ and protoc (ecat generates gRPC types at build time).</p>
+          <div class="code-card">
+            <div class="code-head"><span>Terminal</span><button class="copy-btn" type="button" data-copy="#code-install-crates">Copy</button></div>
+            <pre><code id="code-install-crates">cargo install oss-server --locked
+
+OSS_ADMIN_USER=admin \
+OSS_ADMIN_PASSWORD='change-me-please' \
+oss-server serve</code></pre>
+          </div>
+
+          <h2 id="source">Source Build</h2>
+          <p>Source builds need protoc because the ecat framework generates gRPC types at build time. After building, run <code>oss-server serve</code> directly.</p>
+          <div class="code-card">
+            <div class="code-head"><span>Terminal</span><button class="copy-btn" type="button" data-copy="#code-install-source">Copy</button></div>
+            <pre><code id="code-install-source">git clone https://github.com/erikwang2013/oss.git
+cd oss
+cargo build --release -p oss-server
+
+OSS_ADMIN_USER=admin \
+OSS_ADMIN_PASSWORD='change-me-please' \
+./target/release/oss-server serve</code></pre>
+          </div>
+          <p>When working on the console, open another terminal:</p>
+          <div class="code-card">
+            <div class="code-head"><span>web</span><button class="copy-btn" type="button" data-copy="#code-install-web">Copy</button></div>
+            <pre><code id="code-install-web">cd web
+npm ci
+npm run dev</code></pre>
+          </div>
+
+          <h2 id="first-run">First Start</h2>
+          <p>The first start automatically creates the data, staging, and bucket directories and initializes the admin from environment variables or a secrets file. Put the password in a secrets file rather than in shell history.</p>
+          <p>Server-side encryption requires configuring the key vault before startup: <code>OSS_MASTER_KEY_FILE</code> supplies the SSE-S3 master key, and <code>OSS_KMS_DIR</code> supplies the SSE-KMS / named CMK ring (explicit CMKs, rotation, safe deletion, and per-version rewrap since v1.16). When unconfigured, the corresponding SSE writes fail closed with a 500 and never degrade to plaintext.</p>
+          <ul>
+            <li><code>OSS_ADMIN_USER</code>: admin username.</li>
+            <li><code>OSS_ADMIN_PASSWORD</code>: admin password.</li>
+            <li><code>OSS_SECRETS_FILE</code>: optional path to a secrets file, handy for Docker auto-generation and reuse.</li>
+          </ul>
+          <p>After startup, open the console and log in with the admin account. The console defaults to port <code>5173</code> in development mode and <code>8080</code> under Compose.</p>
+
+          <h2 id="access-key">Create an Access Key</h2>
+          <p>Find the access keys entry in the top-right corner of the console and create an AK/SK pair. You can also call the console API with the admin token:</p>
+          <div class="code-card">
+            <div class="code-head"><span>HTTP</span><button class="copy-btn" type="button" data-copy="#code-install-token">Copy</button></div>
+            <pre><code id="code-install-token"># Log in to get a JWT
+curl -s -X POST http://127.0.0.1:9000/api/v1/login \
+  -H 'content-type: application/json' \
+  -d '{"username":"admin","password":"change-me-please"}'
+
+# Use the returned token to create an access key
+curl -s -X POST http://127.0.0.1:9000/api/v1/access-keys \
+  -H "authorization: Bearer &lt;token&gt;" \
+  -H 'content-type: application/json' -d '{}'</code></pre>
+          </div>
+
+          <h2 id="connect">Connect S3</h2>
+          <p>Point the endpoint at oss, set any region, and authenticate with the AK/SK you just created. aws-cli handles multipart and signing automatically.</p>
+          <div class="code-card">
+            <div class="code-head"><span>aws-cli</span><button class="copy-btn" type="button" data-copy="#code-install-cli">Copy</button></div>
+            <pre><code id="code-install-cli">export AWS_ACCESS_KEY_ID=...
+export AWS_SECRET_ACCESS_KEY=...
+export AWS_DEFAULT_REGION=us-east-1
+E=http://127.0.0.1:9000
+
+aws --endpoint-url $E s3 mb s3://demo
+aws --endpoint-url $E s3 cp ./file.bin s3://demo/file.bin
+aws --endpoint-url $E s3 ls s3://demo/</code></pre>
+          </div>
+          <div class="split-visual" style="margin-top:24px">
+            <button class="image-zoom" type="button" data-image="../assets/img/request-flow.svg" data-title="oss request lifecycle" aria-label="Zoom the oss request lifecycle diagram">
+              <img src="../assets/img/request-flow.svg" width="900" height="600" alt="oss request lifecycle diagram: direct S3 uploads and browser chunked uploads converge at the commit protocol" decoding="async">
+            </button>
+          </div>
+
+          <h2 id="tls">TLS Transport</h2>
+          <p>Plaintext is still the default; configuring <code>[tls.server]</code> enables TLS across S3/console listeners, witnesses, Raft RPC, site/repl/tier outbound connections, and Kafka together — there is no half-TLS mode. Since v1.15, private keys must be 0600, CAs support dual-trust rotation, and the main listener and outbound clients hot-reload; since v1.16 the Kafka TLS client also rebuilds after a successful reload. Kafka SASL remains a startup-time setting, so changes require a restart.</p>
+          <div class="code-card">
+            <div class="code-head"><span>oss.toml</span><button class="copy-btn" type="button" data-copy="#code-install-tls">Copy</button></div>
+            <pre><code id="code-install-tls">[tls.server]
+cert = "/etc/oss/server.crt"
+key  = "/etc/oss/server.key"
+# Optional: require and verify client certificates (mTLS)
+client_ca = "/etc/oss/ca.crt"
+
+[tls.client]
+# Extra outbound trust root (for self-signed / private CA deployments)
+ca_cert = "/etc/oss/ca.crt"</code></pre>
+          </div>
+          <p>Peer addresses may still use <code>http://</code>; connections upgrade to https according to <code>[tls.server]</code>. With TLS disabled, <code>https://</code> is rejected at startup. For Kafka SASL/SSL settings and mTLS details, see <a href="https://github.com/erikwang2013/oss#readme" target="_blank" rel="noopener">the README's TLS section (synced with each release)</a>.</p>
+
+          <h2 id="cluster">Clustering &amp; Strong Consistency</h2>
+          <p>Once a single node is running, you can add drives, add nodes, or configure multiple sites. The control plane offers three modes:</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mode</th><th>Configuration</th><th>Best for</th></tr></thead>
+              <tbody>
+                <tr><td>Single node</td><td>No <code>[site]</code> / <code>[raft]</code></td><td>Local development, single-node backup</td></tr>
+                <tr><td>Multi-drive EC</td><td><code>data_dirs</code> + <code>[ec]</code></td><td>One machine with multiple drives, 8+4 erasure coding</td></tr>
+                <tr><td>Multi-site Raft</td><td><code>[site]</code> + <code>[raft]</code></td><td>Sync buckets, multi-site data plane, 3-voter control plane</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>As of v1.32.0 the static <code>[cluster]</code>/<code>[stretch]</code> topology config is removed; multi-site and Raft use only <code>[site]</code> + <code>[raft]</code>, with Raft logs/metadata/snapshots stored under <code>&lt;raft.db_path&gt;.d/</code>. Full node topology, witness, sync write semantics, cutover, and force recovery steps are in the README's strong-consistency section (synced with each release).</p>
+          <p>Control-plane feature levels require the whole cluster on the same version before activation, and once activated they cannot roll back to older versions. The data plane has provided DP-1 mixed-version gating since v1.19.0: nodes advertise wire/epoch/hash, incompatible peers fail closed, and ListObjects V1 and ListMultipartUploads carry downgrade headers. v1.20.1 adds the soft-quota command (level-3); during a mixed-version window, upgrade all nodes before using `PUT /accounts/{id}/soft-quota`. Production upgrades follow the stop-the-world blue-green process in the README's "Upgrade and Rollback" section: drain MPUs with <code>scripts/mpu-drain.sh</code>, take a cold backup of the data directories and control state (<code>.oss.sys</code> and <code>&lt;raft.db_path&gt;.d/</code>), then start the new binary on the original data directories; rollback is valid only if no new-format/CMK writes occurred. Enabling a CMK is a point of no return: since v1.28, offline `cmk rewrap --to-legacy sse-s3|sse-kms --apply` fully re-encrypts every object version back to a pre-CMK provider (standalone only; offline rewrap refuses multi-site/Raft (`[site]`/`[raft]`) deployments, and meta-only downgrade remains impossible) — see the README's "Upgrade and Rollback". Level C read-only drain uses top-level `read_only = true`; JWT rotation uses `jwt_previous_secrets`. Feature 9 strict hard quota is opt-in: `[quota].strict = true` (or `OSS_ACCOUNT_QUOTA_STRICT=1`), and Raft mode requires `[raft].feature_level = 9` effective on every peer; the ledger travels in OSSCTL3 snapshots, and a level &lt;9 snapshot will not clear an existing ledger. Upgrade steps and automatic rejection conditions follow the README (synced with each release). Since v1.34.0, newly written SSE-C objects record a per-object DEK wrapped under the client key in <code>xl.meta</code> (older binaries ≤v1.33 cannot decode these records, so there is no rollback after writing; new binaries can still read legacy records).</p>
+          <p><strong>The v1.32.0 SQLite removal is a one-way cutover that stops every node, not a stop-the-world blue-green upgrade.</strong> Take a cold backup of <code>oss.db</code>/<code>raft.db</code>/the data drives and record sha256 sums; download the archived <a href="https://github.com/erikwang2013/oss/releases/download/v1.31.0/oss-server-v1.31.0-linux-x86_64"><code>oss-server-v1.31.0-linux-x86_64</code></a> from the v1.31.0 Release (sha256 <code>fc2ea96fd0eb1777724da7b9ad07b4ad6520da7373bc9780099d8a211560b1ae</code>); on each node run <code>control-migrate --from &lt;oss.db&gt; --state-dir &lt;data_dir&gt; --raft-db &lt;raft.db&gt; --dry-run</code> first, check the report, then <code>--apply</code>; verify the source DB bytes are unchanged and the object root and <code>&lt;raft.db_path&gt;.d/</code> were created, start the v1.32 binary, and smoke-test auth/console/S3/site/snapshot. After the first new write there is no reverse writer: rollback is possible only before that first write by restoring the backup and old binary; afterwards you can only restore the backup and accept losing post-cutover writes. Full steps are in the <a href="https://github.com/erikwang2013/oss/blob/dev/docs/superpowers/runbooks/2026-11-05-object-control-cutover.md">cutover runbook</a>.</p>
+
+          <h2 id="download">Download &amp; Versions</h2>
+          <p>The current Release provides source archives; apart from the archived binary dedicated to the v1.32.0 cutover, there are no general prebuilt packages. Docker Compose, crates.io installation, or the source build described here are recommended. The latest release is v1.34.1; the v1.20.0 source archive cannot build due to a <code>Cargo.lock</code> error (<code>either</code> marked as 1.20.0), so use v1.34.1 (or v1.27.0). The v1.32.0 cutover additionally requires the v1.31.0 Release's <code>oss-server-v1.31.0-linux-x86_64</code> and sha256 verification per the runbook above.</p>
+          <p>
+            <a class="btn btn-primary" href="https://github.com/erikwang2013/oss/releases/tag/v1.34.1" target="_blank" rel="noopener">Open the v1.34.1 Release</a>
+            <a class="btn btn-ghost" href="https://github.com/erikwang2013/oss/archive/refs/tags/v1.34.1.tar.gz" target="_blank" rel="noopener">Download Source Archive</a>
+            <a class="btn btn-ghost" href="changelog.html">Changelog</a>
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div class="footer-brand">
+          <img src="../assets/img/pet/smile.svg" data-static="../assets/img/pet/static/smile.png" width="360" height="400" alt="" decoding="async">
+          <p>TunTun (oss): S3-compatible distributed object storage written in Rust. It swallows objects into its bucket — and keeps consistency safe.</p>
+          <p class="footer-meta">Apache-2.0 · Rust 2024 · v1.34.1</p>
+        </div>
+        <div class="footer-links">
+          <h2>Docs</h2>
+          <a href="install.html">Install</a>
+          <a href="usage.html">Usage</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="api.html">API docs</a>
+        </div>
+        <div class="footer-links">
+          <h2>Project</h2>
+          <a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">Releases</a>
+          <a href="https://github.com/erikwang2013/oss/issues" target="_blank" rel="noopener">Issues</a>
+          <a href="https://erik.xyz" target="_blank" rel="noopener">Erik</a>
+        </div>
+      </div>
+      <div class="wrap footer-legal">
+        <div class="footer-info" id="busuanzi">
+          <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+          <span id="busuanzi_container_site_pv">Total visits <b id="busuanzi_value_site_pv">0</b> 👀</span>
+          <span class="dot">·</span>
+          <span id="busuanzi_container_site_uv">Visitors <b id="busuanzi_value_site_uv">0</b> 🧑‍🚀</span>
+        </div>
+        <div class="legal-links">
+          <a href="https://beian.miit.gov.cn" target="_blank" rel="noopener">粤ICP备2020136226号-10</a>
+          <span>·</span>
+          <a href="https://erik.xyz" target="_blank" rel="noopener">Erik</a>
+          <span>·</span>
+          <span>© <span data-year>2026</span> oss</span>
+        </div>
+      </div>
+    </footer>
+
+    <button class="to-top" id="to-top" type="button" aria-label="Back to top" hidden>
+      <img src="../assets/img/mascot.svg" data-static="../assets/img/mascot-static.png" width="560" height="560" alt="" decoding="async">
+    </button>
+
+    <dialog id="image-dialog" aria-labelledby="image-title">
+      <div class="dialog-head">
+        <h2 id="image-title">Architecture diagram</h2>
+        <div class="dialog-tools">
+          <button class="zoom-btn" type="button" data-zoom-out aria-label="Zoom out">−</button>
+          <button class="zoom-btn" type="button" data-zoom-reset aria-label="Fit to window">Fit</button>
+          <button class="zoom-btn" type="button" data-zoom-in aria-label="Zoom in">＋</button>
+          <button class="dialog-close" type="button" data-close-image>Close</button>
+        </div>
+      </div>
+      <div class="image-stage" data-image-stage>
+        <img id="image-large" src="../assets/img/architecture.svg" alt="Architecture diagram">
+      </div>
+      <p class="dialog-hint">Scroll or pinch to zoom, drag to pan, double-click to toggle fit/2×; click the background or press Esc to close.</p>
+    </dialog>
+
+    <script src="../assets/js/site.js" defer></script>
+    <script src="../assets/js/search.js" defer></script>
+  </body>
+</html>

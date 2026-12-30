@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eef3f8" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d1a2b" media="(prefers-color-scheme: dark)">
+    <meta name="author" content="Erik">
+    <meta property="og:locale" content="en_US">
+    <meta name="color-scheme" content="light dark">
+    <title>Using oss (TunTun) | S3 Operations, Console, and Strong Consistency Mode</title>
+    <meta name="description" content="oss (TunTun) usage guide: aws-cli, multipart/partNumber/Range, console, versioning's three states, full lifecycle, encryption, object lock and retention, anonymous bucket policies, events and replication, strong consistency, and control-plane rolling upgrades.">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="keywords" content="oss usage,S3 object storage,aws-cli,versioning,lifecycle,object lock,retention,anonymous access,Raft,strong consistency,rolling upgrade">
+    <link rel="canonical" href="https://oss.erik.xyz/en/usage.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://oss.erik.xyz/usage.html">
+    <link rel="alternate" hreflang="en" href="https://oss.erik.xyz/en/usage.html">
+    <link rel="alternate" hreflang="x-default" href="https://oss.erik.xyz/usage.html">
+    <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="oss (TunTun)">
+    <meta property="og:title" content="Using oss (TunTun)">
+    <meta property="og:description" content="From aws-cli, MPU/partNumber/Range to strong consistency and control-plane rolling upgrades: common operations, retention/anonymous access, and console paths.">
+    <meta property="og:url" content="https://oss.erik.xyz/en/usage.html">
+    <meta property="og:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Using oss (TunTun) | S3 Operations and Console">
+    <meta name="twitter:description" content="From aws-cli, MPU/partNumber/Range to strong consistency and control-plane rolling upgrades: common operations, retention/anonymous access, and console paths.">
+    <meta name="twitter:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
+    <link rel="stylesheet" href="../assets/css/site.css">
+    <noscript><style>[data-reveal]{opacity:1;transform:none}</style></noscript>
+    <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://oss.erik.xyz/en/"},{"@type":"ListItem","position":2,"name":"Usage","item":"https://oss.erik.xyz/en/usage.html"}]}
+  </script>
+</head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./" aria-label="oss (TunTun) home">
+          <img class="brand-pet" src="../assets/img/mascot.svg" data-static="../assets/img/mascot-static.png" width="34" height="34" alt="">
+          <span class="brand-word">oss<span>TunTun</span></span>
+        </a>
+        <nav class="nav" aria-label="Main navigation">
+          <a href="index.html">Home</a>
+          <a href="index.html#intro">Intro</a>
+          <a href="index.html#features">Features</a>
+          <a href="index.html#iterations">Iterations</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="install.html">Install</a>
+          <a href="usage.html" aria-current="page">Usage</a>
+          <a href="api.html">API docs</a>
+          <a href="index.html#download">Download</a>
+        </nav>
+        <div class="header-actions">
+          <a class="btn btn-ghost btn-sm" href="../usage.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+          <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+        </div>
+      </div>
+      <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
+        <a href="index.html">Home</a>
+          <a href="index.html#intro">Intro</a>
+          <a href="index.html#features">Features</a>
+        <a href="index.html#iterations">Iterations</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="install.html">Install</a>
+        <a href="usage.html" aria-current="page">Usage</a>
+        <a href="api.html">API docs</a>
+        <a href="../usage.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+        <a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">Download v1.34.1</a>
+      </nav>
+    </header>
+    <div id="top-sentinel" aria-hidden="true"></div>
+
+    <main id="main">
+      <div class="doc-hero">
+        <div class="wrap">
+          <h1>Using TunTun</h1>
+          <p>Outside it is standard S3; inside it is a Rust storage kernel with an optional Raft control plane. Get object reads and writes working with aws-cli first, then enable versioning, security, data flow, and strong consistency as needed.</p>
+        </div>
+      </div>
+
+      <div class="wrap doc-layout">
+        <aside class="doc-nav" aria-label="On this page">
+          <a href="#s3">Common S3 operations</a>
+          <a href="#s3-mpu">MPU and Range</a>
+          <a href="#console">Console</a>
+          <a href="#versioning">Versioning and lifecycle</a>
+          <a href="#security">Encryption and object lock</a>
+          <a href="#retention-anon">Retention and anonymous access</a>
+          <a href="#dataflow">Events and replication</a>
+          <a href="#consistency">Strong consistency</a>
+          <a href="#upgrade">Rolling upgrade</a>
+          <a href="#ops">Operations commands</a>
+          <a href="#boundaries">Capability boundaries</a>
+          <a href="#more">Further reading</a>
+        </aside>
+
+        <article class="prose">
+          <h2 id="s3">Common S3 operations</h2>
+          <p>Once the endpoint, AK, and SK are ready, the common aws-cli commands work directly. The region can be any value; the server handles it according to the signature and bucket configuration.</p>
+          <div class="code-card">
+            <div class="code-head"><span>aws-cli</span><button class="copy-btn" type="button" data-copy="#code-use-s3">Copy</button></div>
+            <pre><code id="code-use-s3">export AWS_ACCESS_KEY_ID=...
+export AWS_SECRET_ACCESS_KEY=...
+export AWS_DEFAULT_REGION=us-east-1
+E=http://127.0.0.1:9000
+
+aws --endpoint-url $E s3 mb s3://photos
+aws --endpoint-url $E s3 cp ./cover.jpg s3://photos/cover.jpg
+aws --endpoint-url $E s3 ls s3://photos/
+aws --endpoint-url $E s3 presign s3://photos/cover.jpg --expires-in 3600
+aws --endpoint-url $E s3 rm s3://photos/cover.jpg</code></pre>
+          </div>
+          <p>Large files automatically use multipart. Range GET, <code>x-amz-meta-*</code>, Storage Class, and object tags all follow S3 semantics.</p>
+
+          <h2 id="s3-mpu">Multipart, partNumber, and Range</h2>
+          <p>In addition to regular chunked uploads, you can copy a part from an existing object, list incomplete uploads, and read by part.</p>
+          <div class="code-card">
+            <div class="code-head"><span>aws-cli</span><button class="copy-btn" type="button" data-copy="#code-use-mpu">Copy</button></div>
+            <pre><code id="code-use-mpu"># Copy a range from the source object as a part (closed interval)
+aws --endpoint-url $E s3api upload-part-copy --bucket photos \
+  --key big.bin --upload-id &lt;upload-id&gt; --part-number 2 \
+  --copy-source photos/source.bin --copy-source-range bytes=0-5242879
+
+# List incomplete multipart uploads
+aws --endpoint-url $E s3api list-multipart-uploads --bucket photos
+
+# Read part 2
+aws --endpoint-url $E s3api get-object --bucket photos --key big.bin \
+  --part-number 2 part2.bin</code></pre>
+          </div>
+          <ul>
+            <li>ListObjects v1 is implemented: <code>aws s3api list-objects</code> supports marker / delimiter / max-keys.</li>
+            <li>HEAD supports a single-range Range; multi-range GET does not return <code>multipart/byteranges</code> — the server strips Range and returns the full object with 200.</li>
+            <li>If the client includes Range in SigV4 SignedHeaders, signature verification fails after stripping (403 <code>SignatureDoesNotMatch</code>); presigned URLs are unaffected.</li>
+          </ul>
+
+          <h2 id="console">Console</h2>
+          <p>The console is a React 19 + antd single-page app covering buckets, objects, users, access keys, permissions, access points, jobs, Inventory, tiering, and Raft cluster status.</p>
+          <ul>
+            <li>Development mode: backend <code>9000</code>, frontend <code>5173</code>.</li>
+            <li>Compose mode: the console is served by nginx, default <code>8080</code>.</li>
+            <li>After logging in, first create an access key, then let aws-cli or SDKs use it.</li>
+          </ul>
+          <div class="callout">
+            <img src="../assets/img/pet/cute.svg" data-static="../assets/img/pet/static/cute.png" width="360" height="400" alt="" decoding="async">
+            <p>Bucket mode, versioning, lifecycle, and access point operations in the console all go through the same control-plane commands. Control metadata lives in the node-local object control root (the only backend since v1.32.0); strong-consistency mode commands are committed through Raft and applied locally on each node.</p>
+          </div>
+
+          <h2 id="versioning">Versioning and lifecycle</h2>
+          <p>Versioning supports three states: <code>Off</code> / <code>Enabled</code> / <code>Suspended</code>. Once enabled, deleting an object creates a delete marker; old versions remain readable and restorable; under Suspended only the null version is replaced.</p>
+          <div class="code-card">
+            <div class="code-head"><span>versioning</span><button class="copy-btn" type="button" data-copy="#code-use-version">Copy</button></div>
+            <pre><code id="code-use-version">aws --endpoint-url $E s3api put-bucket-versioning \
+  --bucket photos --versioning-configuration Status=Enabled
+
+aws --endpoint-url $E s3api list-object-versions --bucket photos
+aws --endpoint-url $E s3api get-object --bucket photos --key cover.jpg \
+  --version-id &lt;version-id&gt; cover.old.jpg</code></pre>
+          </div>
+          <p>Lifecycle rules can be configured in the console or via the S3 API. Supports tag / size / And Filter, Expiration.Date, ExpiredObjectDeleteMarker, multiple transitions, noncurrent expiration / transition, and tiered Restore. The object lifecycle diagram is below.</p>
+          <div class="split-visual" style="margin-top:20px">
+            <button class="image-zoom" type="button" data-image="../assets/img/object-lifecycle.svg" data-title="Object lifecycle" aria-label="Enlarge object lifecycle diagram">
+              <img src="../assets/img/object-lifecycle.svg" width="900" height="600" alt="oss object lifecycle diagram: staging, commit, versions, deletion, noncurrent lifecycle, and lock guard" decoding="async">
+            </button>
+          </div>
+
+          <h2 id="security">Encryption and object lock</h2>
+          <p>oss supports three server-side encryption modes: SSE-S3, SSE-KMS, and SSE-C (SSE-C uses a random per-object DEK wrapped by the client key and written into metadata; the client key itself is never persisted). Once the key vault is enabled, access key SKs are also encrypted at rest. Object lock must be enabled when the bucket is created; once enabled, retention policies prevent overwrites and deletes.</p>
+          <div class="code-card">
+            <div class="code-head"><span>security</span><button class="copy-btn" type="button" data-copy="#code-use-security">Copy</button></div>
+            <pre><code id="code-use-security"># Server-side encrypted upload
+aws --endpoint-url $E s3api put-object \
+  --bucket photos --key secret.bin \
+  --body ./secret.bin --server-side-encryption AES256
+
+# Object-lock buckets must enable it at creation
+aws --endpoint-url $E s3api create-bucket \
+  --bucket legal --object-lock-enabled-for-bucket</code></pre>
+          </div>
+          <p>STS temporary credentials come in two forms: AssumeRole and GetSessionToken. AssumeRole can only be called by administrators, preventing sub-accounts from minting admin sessions.</p>
+
+          <h2 id="retention-anon">Retention and anonymous access</h2>
+          <p>Object-lock buckets can set retention on a specific version. COMPLIANCE cannot be shortened or cleared before expiry; GOVERNANCE requires <code>x-amz-bypass-governance-retention</code> to shorten. The console object list shows retention / legal-hold status.</p>
+          <div class="code-card">
+            <div class="code-head"><span>retention</span><button class="copy-btn" type="button" data-copy="#code-use-retention">Copy</button></div>
+            <pre><code id="code-use-retention">aws --endpoint-url $E s3api put-object-retention \
+  --bucket legal --key doc.pdf --version-id &lt;version-id&gt; \
+  --retention 'Mode=COMPLIANCE,RetainUntilDate=2027-01-01T00:00:00Z'
+
+aws --endpoint-url $E s3api get-object-retention \
+  --bucket legal --key doc.pdf --version-id &lt;version-id&gt;</code></pre>
+          </div>
+          <p>Anonymous access applies only to data-plane object operations, and the bucket policy must explicitly <code>Allow</code> it; control-plane operations, bucket-level operations, and object-lock headers are always denied. Example policy:</p>
+          <div class="code-card">
+            <div class="code-head"><span>bucket policy</span><button class="copy-btn" type="button" data-copy="#code-use-anon">Copy</button></div>
+            <pre><code id="code-use-anon">{
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": {"AWS": "*"},
+    "Action": "s3:GetObject",
+    "Resource": "arn:aws:s3:::photos/*"
+  }]
+}</code></pre>
+          </div>
+          <p>Once configured, you can read with unsigned requests: <code>curl $E/photos/cover.jpg -o cover.jpg</code>. For transport-layer encryption (listeners, Raft, site/repl/tier, Kafka), see <a href="install.html#tls">the TLS section on the installation page</a>.</p>
+
+          <h2 id="dataflow">Events and replication</h2>
+          <p>Event notifications configure Kafka targets through <code>oss.toml</code>, then notification configuration on the bucket. S3 Select goes through the event and query path; bucket replication and multi-site replication deliver versions to another location.</p>
+          <ul>
+            <li>Events: bucket events are written to <code>event_outbox</code>, workers deliver to Kafka, and retries and dead letters are inspectable.</li>
+            <li>Select: supports CSV / JSON queries, streams results, and stays within the memory budget.</li>
+            <li>Replication: per-bucket rules, PENDING to COMPLETED status, catch-up after downtime, and marker handling.</li>
+          </ul>
+          <div class="split-visual" style="margin-top:20px">
+            <button class="image-zoom" type="button" data-image="../assets/img/m6-dataflow.svg" data-title="Data flow" aria-label="Enlarge data flow diagram">
+              <img src="../assets/img/m6-dataflow.svg" width="900" height="600" alt="Data flow diagram: event notifications, S3 Select, and bucket replication" decoding="async">
+            </button>
+          </div>
+
+          <h2 id="consistency">Strong consistency</h2>
+          <p>Strong-consistency mode puts the control plane on Raft and uses sync buckets for cross-site data planes. Since v1.32.0 the static <code>[cluster]</code>/<code>[stretch]</code> topology configuration is removed; multi-site deployments use <code>[site]</code> + <code>[raft]</code>.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mode</th><th>Write semantics</th><th>Suitable for</th></tr></thead>
+              <tbody>
+                <tr><td>sync bucket</td><td>Remote confirms first, then local commit; unreachable remote returns 503, no silent downgrade</td><td>Compliance buckets, small objects, cross-site strong consistency</td></tr>
+                <tr><td>3-voter Raft</td><td>A/B data sites + C witness, quorum 2</td><td>Control-plane high availability, membership changes, and recovery</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Create a sync bucket by selecting sync mode in the console, or by calling the control-plane API:</p>
+          <div class="code-card">
+            <div class="code-head"><span>sync bucket</span><button class="copy-btn" type="button" data-copy="#code-use-sync">Copy</button></div>
+            <pre><code id="code-use-sync">curl -s -X POST http://127.0.0.1:9000/api/v1/buckets \
+  -H "authorization: Bearer &lt;token&gt;" \
+  -H 'content-type: application/json' \
+  -d '{"name":"compliance","replication_mode":"sync"}'</code></pre>
+          </div>
+          <div class="callout">
+            <img src="../assets/img/pet/joy.svg" data-static="../assets/img/pet/static/joy.png" width="360" height="400" alt="" decoding="async">
+            <p>Strong-consistency membership changes, witness deployment, cutover, and force recovery are operational actions; follow the README runbook (synced with releases). Do not manually modify <code>raft.db</code> or <code>&lt;raft.db_path&gt;.d/</code> files on a running cluster.</p>
+          </div>
+
+          <h2 id="upgrade">Control-plane rolling upgrade</h2>
+          <p>The control plane can be replaced node by node: keep <code>[raft].feature_level = 1</code> (default), and upgrade all voters and learners first; the leader's effective level takes the minimum across current voters/learners. After all nodes are upgraded, change <code>feature_level</code> to <code>2</code> or <code>3</code> (range 1..=3) and restart; activation writes to <code>schema_meta.raft_feature_level</code>. Level 3/OSSCTL3 currently carries accounts, runtime state extensions, and Ext containers; the production Ext registry is empty.</p>
+          <ul>
+            <li>Rollback is only possible before activation (stop the cluster, swap back to the old binary, delete the <code>feature_level</code> key, then start); after activation you must return to a binary that supports that level.</li>
+            <li>Member add/promote pre-checks the target node's wire/feature level; mixed versions return 409 and are rejected.</li>
+            <li>Since v1.19.0 the data plane uses DP-1 mixed-version gating (NodeHealth wire/epoch/hash; ListObjects V1 carries <code>x-oss-degraded: list-marker</code>, LMU carries <code>mpu-union</code>, and ListObjectVersions and MPU forwarding fail closed toward old peers); rolling e2e across same-version 3 nodes and the v1.13.1 old binary has passed; production upgrades still need a maintenance window.</li>
+          </ul>
+          <p><strong>The v1.32.0 SQLite removal does not support rolling upgrades.</strong> All Raft voters/witnesses must stop and cut over together on the same version. After taking a cold backup of <code>oss.db</code>/<code>raft.db</code>/the data drives, use the archived <a href="https://github.com/erikwang2013/oss/releases/download/v1.31.0/oss-server-v1.31.0-linux-x86_64"><code>oss-server-v1.31.0-linux-x86_64</code></a> (sha256 <code>fc2ea96fd0eb1777724da7b9ad07b4ad6520da7373bc9780099d8a211560b1ae</code>) to run <code>control-migrate --from &lt;oss.db&gt; --state-dir &lt;data_dir&gt; --raft-db &lt;raft.db&gt; --dry-run</code> and then <code>--apply</code> node by node, check the report, then start the v1.32 binary and complete the auth/console/S3/site/snapshot smoke tests. After the first new write there is no reverse writer; rollback is only possible before the first write by restoring the backup and the old binary. Full steps are in the <a href="https://github.com/erikwang2013/oss/blob/dev/docs/superpowers/runbooks/2026-11-05-object-control-cutover.md">cutover runbook</a>.</p>
+
+          <h2 id="ops">Operations commands</h2>
+          <p>The server binary ships with inspect, repair, expansion, and cleanup commands. It is recommended to first check the report with read-only or dry-run, then perform write operations.</p>
+          <div class="code-card">
+            <div class="code-head"><span>ops</span><button class="copy-btn" type="button" data-copy="#code-use-ops">Copy</button></div>
+            <pre><code id="code-use-ops">oss-server clean 1          # Reclaim tmp/trash debris older than 1 day
+oss-server fsck             # Full-drive inspection, report written to .oss.sys/fsck/
+oss-server fsck --repair    # Minimal repair: delete orphans + repair on read
+oss-server heal             # fsck --repair + recreate missing bucket directories
+oss-server scrub            # Deep inspection, per-block dual checksum verification
+# rebalance and cluster-shrink were retired with the v1.32 removal of the [cluster] topology</code></pre>
+          </div>
+          <p>Do not run inspection and repair concurrently with in-flight uploads or writes. Run on each node individually; remote orphans are only reclaimed by that node itself.</p>
+
+          <h2 id="boundaries">Capability boundaries</h2>
+          <p>The following capabilities have explicit boundaries: supported items note their current state; non-goals or undelivered items fail closed, return 501, or reject explicitly:</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Boundary</th><th>Current state</th></tr></thead>
+              <tbody>
+                <tr><td>AP anonymous / SourceVpc</td><td>Supported (policy <code>Principal:"*"</code> ∩ bucket policy; SourceVpc is source attestation)</td></tr>
+                <tr><td>AP cross-account / SourceVpce</td><td>Supported: account-root principal, <code>aws:SourceVpce</code> source attestation, and static endpoint registry (registration assertion: endpoint is active and owning account matches); HTTP trust-chain E2E covered (duplicate/malformed headers, untrusted peer, missing ConnectInfo fail closed); v1.28 adds direct <code>mtls</code> certificate-fingerprint mapping and <code>aws-api</code> PrivateLink ENI→endpoint resolution (mock-verified); end-to-end acceptance against a real AWS account has not been executed</td></tr>
+                <tr><td>Multi-tenant account MVP</td><td>Supported (accounts/members/status/bucket-count quota (atomic before Raft leader append / within standalone write lock); account writes go through Raft; soft byte quota only warns; admin UI delivered; hard byte/object-count quotas delivered, with bounded 30s/60s staleness across nodes by default; feature 9 provides an opt-in strict ledger, Raft requires all peers at level 9)</td></tr>
+                <tr><td>M7 unmapped REPLICA reconciliation</td><td>Supported (admin list/point-delete; dry-run by default, never matched by content)</td></tr>
+                <tr><td>DP-1 data-plane mixed versions</td><td>Gating supported (NodeHealth wire/epoch/hash; V1 list <code>list-marker</code>, LMU <code>mpu-union</code> degradation; ListObjectVersions/MPU forwarding fail closed); rolling e2e passed on same-version and the v1.13.1 old binary</td></tr>
+                <tr><td>M3 shrink</td><td>Retired: after v1.32 removed the <code>[cluster]</code> topology, no new plan can be produced (v1.20–v1.31 plan/apply/verify/commit/rollback remain as historical records only; single-node → cluster still requires re-ingest)</td></tr>
+                <tr><td>Level C / OSSCTL3</td><td>feature level 1..9; OSSCTL3 extension area; feature 9 ledger <code>account_usage_ledger</code> is snapshotted with OSSCTL3, and level &lt;9 snapshots do not clear an existing ledger; production Ext command registry is still empty; v1.20.1 ↔ v1.21.1 control-plane mixed-version verified (147/0/0); v1.13.1 old peers unsupported; v1.28 adds top-level <code>read_only</code> read-only drain (old nodes still need to be removed from the LB); production Ext commands and full bidirectional mixed writes are not delivered</td></tr>
+                <tr><td>Raft tenant accounts</td><td>Account/member write paths moved to Raft commands (8 level-3 <code>ControlCommand</code>s, natural key by username; OSSCTL3 snapshots include account rows); canonicalization worker delivered (standalone single transaction + marker, Raft leader reuses existing commands)</td></tr>
+                <tr><td>Account quotas</td><td>Soft byte quota: <code>GET /accounts/{id}/usage</code> + <code>PUT /accounts/{id}/soft-quota</code> (warn only); hard byte/object count default: local reservation before write, release on delete, 30s lazy/60s sampled aggregation, reject on known lower bound when a peer is unreachable (unknown increments fail open); <code>PUT /accounts/{id}/hard-quota</code> takes effect in both standalone and Raft (feature level 8). Opt-in strict mode (feature 9): <code>[quota].strict=true</code> or <code>OSS_ACCOUNT_QUOTA_STRICT=1</code>; Raft requires <code>[raft].feature_level=9</code> and level 9 effective on all peers; Put/Complete/Copy reserve via the Raft ledger, deletes/failures release or calibrate, and the ledger is snapshotted with OSSCTL3. Strict mode is conservative: first touch is seeded up to 60s stale, unknown-length writes calibrate after write and can briefly exceed quota, version-directed/SSE-C deletes do not release, crashes after reservation leave ledger entries, and commands are non-idempotent and are not retried when results are unknown; it may over-count/block until manual reconciliation</td></tr>
+                <tr><td>M8 multi-node runtime</td><td>jobs/job_tasks and Restore acceptance rows (feature 4), Inventory's three tables and lifecycle cursor (feature 5), terminal job retention <code>JobPurge</code> (feature 6), tier restore post-state and scheduling lease acquire/renew/takeover (feature 7) are all replicated; enabled only when all peers meet the level (one-way gate for old nodes); v1.28 follower Restore cleanup uses the applied row's own <code>fence_term</code>, and adds a 3-voter failover drill; a full rolling failover drill is still missing</td></tr>
+                <tr><td>Full-object GET memory</td><td>No-Range GET streams directly (EC 64 KiB blocks, encryption decrypts per unit), remote shards read in batches according to <code>OSS_SHARD_READ_BATCH_BYTES</code> (default 1 MiB); Range/partNumber remain bounded buffering; whole-read rebuild when EC data shards are missing is capped by <code>OSS_MAX_BUFFERED_GET_BYTES</code> (default 512 MiB)</td></tr>
+                <tr><td>Large-bucket listing</td><td>Per-node key cache (<code>OSS_KEY_CACHE_MAX_KEYS</code>/<code>OSS_KEY_CACHE_MAX_TOTAL_KEYS</code> default 2 million each, TTL 300 seconds) and in-flight MPU index (<code>OSS_MPU_INDEX_TTL_SECS</code> default 300); over-limit or load failure falls back to per-page scans; a single listing is still bounded by <code>OSS_LIST_MAX_KEYS</code>; prefixes are recommended for large buckets</td></tr>
+                <tr><td>Audit delivery</td><td>Bounded async batch queue (4096 rows, flush every 100 ms/256 rows); when the queue is full rows are dropped and counted, <code>/metrics</code> exports <code>oss_audit_dropped_total</code>; auditing is best-effort and neither blocks nor changes request outcomes</td></tr>
+                <tr><td>Bucket replication filter</td><td>Supports <code>Prefix</code>/<code>Tag</code>/<code>And</code> with normalized read-back; delete events for Tag rules are not replicated (no tag snapshot at delete time, marked as a shortcut); replica writes are rate-limited by a 256 KiB chunk token bucket sharing a remote quota across requests</td></tr>
+                <tr><td>Inventory incremental / cross-account targets</td><td>Supported (incremental watermark is node-local; cross-account targets configurable by admins only)</td></tr>
+                <tr><td>AbortIncompleteMultipartUpload</td><td>Supported (lifecycle rule)</td></tr>
+                <tr><td>Batch preemption / cross-account inventory</td><td>Supported (cooperative preemption among the same submitter; cross-account inventory admin-only; cross-account notifications still not done)</td></tr>
+                <tr><td>tier direct read (including Range)</td><td>Supported (<code>OSS_TIER_DIRECT_READ=1</code> off by default; per-chunk SHA-256 verification, fail closed on missing table/drift; archive/direct-read binds source whole-object SHA-256; non-Range still restores first)</td></tr>
+                <tr><td>Select BZIP2</td><td>Supported (CSV/JSON input; Parquet still requires CompressionType=NONE)</td></tr>
+                <tr><td>MPU cross-node</td><td>Supported (new upload_id owner routing/streaming forwarding; existing bare UUIDs still stick to the original node)</td></tr>
+                <tr><td>CMK delete / rewrap</td><td>Supported (delete returns 409 if referenced; rewrap is dry-run by default and local-node scoped; since v1.28 offline <code>--to-legacy sse-s3|sse-kms --apply</code> can fully re-encrypt back to a pre-CMK provider, standalone only, does not delete the CMK, meta-only downgrade remains impossible)</td></tr>
+                <tr><td><code>AssumeRoleWithWebIdentity</code></td><td>Supported (off by default; local JWKS, requires configuring issuer/audience/roles)</td></tr>
+                <tr><td>Arbitrary bidirectional mixed versions / data-plane rolling</td><td>Not done (old unpatched binaries cannot safely write new data); v1.28 provides Level C read-only drain + removal from the LB as the mixed-version operations model; only control-plane rolling upgrade windows are supported; OSSCTL2/3 support level-2/3 snapshots</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Known limitations: object keys are at most 1024 bytes, and flattened directory names are at most 255 bytes (over-limit returns 400 <code>InvalidArgument</code>); replication/tier ingestion already passes through <code>part_sizes</code>; multi-range Range within a signature returns a deterministic 400 <code>InvalidArgument</code>; existing MPU bare UUIDs still stick to the original node; tier direct read is off by default and supports Range only; unmapped legacy replicas require administrator reconciliation; AP forwarding headers are trusted only under a TLS listener + trusted peer CIDRs; AP <code>mtls</code>/<code>aws-api</code> are mock-accepted only, real AWS PrivateLink not done; JWT login rate limiting and auditing remain node-local; CMK→legacy online/cluster migration not done; strict hard quota (feature 9) is opt-in and requires all peers at level 9, and the ledger may over-count/block until manual reconciliation; during the DP-1 mixed-version window ListObjects V1/LMU may duplicate or omit entries (marked by degradation headers), and ListObjectVersions and MPU forwarding fail closed toward old peers; after new SSE-C records (with wrapped DEK) are written you cannot roll back to binaries ≤v1.33. See the README and changelog for the full list.</p>
+
+          <h2 id="more">Further reading</h2>
+          <ul>
+            <li><a href="https://github.com/erikwang2013/oss#readme" target="_blank" rel="noopener">README</a>: full configuration, S3 API, control plane, and strong-consistency runbook (synced with releases).</li>
+            <li><a href="install.html">Install docs</a>: Docker, from source, first start, and access keys.</li>
+            <li><a href="changelog.html">Changelog</a>: changes and acceptance records for each release.</li>
+            <li><a href="api.html">API docs</a>: S3 endpoints, authentication, minimal requests, and protocol boundaries.</li>
+          </ul>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div class="footer-brand">
+          <img src="../assets/img/pet/smile.svg" data-static="../assets/img/pet/static/smile.png" width="360" height="400" alt="" decoding="async">
+          <p>TunTun (oss): an S3-compatible distributed object storage system written in Rust. It swallows objects into buckets and keeps consistency too.</p>
+          <p class="footer-meta">Apache-2.0 · Rust 2024 · v1.34.1</p>
+        </div>
+        <div class="footer-links">
+          <h2>Docs</h2>
+          <a href="install.html">Install</a>
+          <a href="usage.html">Usage guide</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="api.html">API docs</a>
+        </div>
+        <div class="footer-links">
+          <h2>Project</h2>
+          <a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">Releases</a>
+          <a href="https://github.com/erikwang2013/oss/issues" target="_blank" rel="noopener">Issues</a>
+          <a href="https://erik.xyz" target="_blank" rel="noopener">Erik</a>
+        </div>
+      </div>
+      <div class="wrap footer-legal">
+        <div class="footer-info" id="busuanzi">
+          <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+          <span id="busuanzi_container_site_pv">Total site visits <b id="busuanzi_value_site_pv">0</b> 👀</span>
+          <span class="dot">·</span>
+          <span id="busuanzi_container_site_uv">Visitors <b id="busuanzi_value_site_uv">0</b> 🧑‍🚀</span>
+        </div>
+        <div class="legal-links">
+          <a href="https://beian.miit.gov.cn" target="_blank" rel="noopener">粤ICP备2020136226号-10</a>
+          <span>·</span>
+          <a href="https://erik.xyz" target="_blank" rel="noopener">Erik</a>
+          <span>·</span>
+          <span>© <span data-year>2026</span> oss</span>
+        </div>
+      </div>
+    </footer>
+
+    <button class="to-top" id="to-top" type="button" aria-label="Back to top" hidden>
+      <img src="../assets/img/mascot.svg" data-static="../assets/img/mascot-static.png" width="560" height="560" alt="" decoding="async">
+    </button>
+
+    <dialog id="image-dialog" aria-labelledby="image-title">
+      <div class="dialog-head">
+        <h2 id="image-title">Architecture diagram</h2>
+        <div class="dialog-tools">
+          <button class="zoom-btn" type="button" data-zoom-out aria-label="Zoom out">−</button>
+          <button class="zoom-btn" type="button" data-zoom-reset aria-label="Fit to window">Fit</button>
+          <button class="zoom-btn" type="button" data-zoom-in aria-label="Zoom in">+</button>
+          <button class="dialog-close" type="button" data-close-image>Close</button>
+        </div>
+      </div>
+      <div class="image-stage" data-image-stage>
+        <img id="image-large" src="../assets/img/architecture.svg" alt="Architecture diagram">
+      </div>
+      <p class="dialog-hint">Scroll/pinch to zoom, drag to pan, double-click to toggle fit/2×; click the background or press Esc to close.</p>
+    </dialog>
+
+    <script src="../assets/js/site.js" defer></script>
+    <script src="../assets/js/search.js" defer></script>
+  </body>
+</html>

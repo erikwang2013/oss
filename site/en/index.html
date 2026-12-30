@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eef3f8" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d1a2b" media="(prefers-color-scheme: dark)">
+    <meta name="author" content="Erik">
+    <meta property="og:locale" content="en_US">
+    <meta name="color-scheme" content="light dark">
+    <title>oss (TunTun) | S3-compatible distributed object storage written in Rust</title>
+    <meta name="description" content="oss (TunTun) is an S3-compatible object store written in Rust 2024, supporting erasure coding, multi-drive, multi-site, 3-voter Raft strong consistency, plus full-chain TLS, SSE-KMS CMK, access points, Inventory, WebIdentity, cross-node MPU, lifecycle, strict hard quotas, read-only drain and stop-write blue-green upgrades. Provides installation docs, usage guides, changelog and source downloads.">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="keywords" content="oss,TunTun,S3,object storage,Rust,MinIO,erasure coding,distributed storage,strong consistency,Raft,TLS,CMK,access points,Inventory,object lock,lifecycle,WASM,strict hard quota,feature 9,read-only drain,AP mTLS,JWT rotation,crates.io">
+    <link rel="canonical" href="https://oss.erik.xyz/en/">
+    <link rel="alternate" hreflang="zh-CN" href="https://oss.erik.xyz/">
+    <link rel="alternate" hreflang="en" href="https://oss.erik.xyz/en/">
+    <link rel="alternate" hreflang="x-default" href="https://oss.erik.xyz/">
+    <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="oss (TunTun)">
+    <meta property="og:title" content="oss (TunTun) | S3-compatible distributed object storage written in Rust">
+    <meta property="og:description" content="Single drive, erasure coding, multi-site, 3-voter strong consistency, full-chain TLS, read-only drain and stop-write blue-green upgrades — all in one Rust server.">
+    <meta property="og:url" content="https://oss.erik.xyz/en/">
+    <meta property="og:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="oss (TunTun) | S3-compatible distributed object storage">
+    <meta name="twitter:description" content="Written in Rust 2024, with erasure coding, multi-site, 3-voter Raft strong consistency, full-chain TLS, SSE-KMS CMK, WebIdentity, read-only drain and JWT rotation.">
+    <meta name="twitter:image" content="https://oss.erik.xyz/assets/img/social-preview.png">
+    <link rel="stylesheet" href="../assets/css/site.css">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "oss (TunTun)",
+        "alternateName": "oss",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Linux, macOS, Docker",
+        "softwareVersion": "1.34.1",
+        "inLanguage": "en",
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "codeRepository": "https://github.com/erikwang2013/oss",
+        "downloadUrl": "https://github.com/erikwang2013/oss/releases",
+        "description": "S3-compatible distributed object storage written in Rust, supporting single drive, erasure coding, multi-drive, multi-site, 3-voter Raft strong consistency, full-chain TLS and stop-write blue-green upgrades.",
+        "image": "https://oss.erik.xyz/assets/img/social-preview.png",
+        "author": {
+          "@type": "Person",
+          "name": "Erik",
+          "url": "https://erik.xyz"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        }
+      }
+    </script>
+    <noscript><style>[data-reveal]{opacity:1;transform:none}</style></noscript>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./" aria-label="oss (TunTun) home">
+          <img class="brand-pet" src="../assets/img/mascot.svg" data-static="../assets/img/mascot-static.png" width="34" height="34" alt="">
+          <span class="brand-word">oss<span>TunTun</span></span>
+        </a>
+        <nav class="nav" aria-label="Main navigation">
+          <a href="./" aria-current="page">Home</a>
+          <a href="#intro">Intro</a>
+          <a href="#features">Features</a>
+          <a href="#iterations">Iterations</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="install.html">Install</a>
+          <a href="usage.html">Usage</a>
+          <a href="api.html">API docs</a>
+          <a href="#download">Download</a>
+        </nav>
+        <div class="header-actions">
+          <a class="btn btn-ghost btn-sm" href="../index.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+          <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+        </div>
+      </div>
+      <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
+        <a href="./" aria-current="page">Home</a>
+          <a href="#intro">Intro</a>
+          <a href="#features">Features</a>
+        <a href="#iterations">Iterations</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="install.html">Install</a>
+        <a href="usage.html">Usage</a>
+        <a href="api.html">API docs</a>
+        <a href="../index.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+        <a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">Download v1.34.1</a>
+      </nav>
+    </header>
+    <div id="top-sentinel" aria-hidden="true"></div>
+
+    <main id="main">
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div data-reveal>
+            <p class="eyebrow">S3 compatible · Rust 2024</p>
+            <h1>Swallow your objects into <span class="accent">your own cloud</span>.</h1>
+            <p class="hero-copy">
+              TunTun (oss) is an S3-compatible object store written in Rust. Single drive, erasure coding, multi-site, 3-voter strong consistency, layered with full-chain TLS and rolling control-plane upgrades — all in one server.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary btn-lg" href="install.html">Quick start</a>
+              <a class="btn btn-ghost btn-lg" href="changelog.html">Browse releases</a>
+            </div>
+            <ul class="hero-note">
+              <li>Apache-2.0</li>
+              <li>Works with aws-cli / rclone</li>
+              <li>Up in one command with Docker</li>
+            </ul>
+          </div>
+          <div class="hero-stage" data-reveal>
+            <div class="hero-orbit" aria-hidden="true"></div>
+            <canvas id="hero-canvas" aria-hidden="true"></canvas>
+            <picture class="mascot-motion">
+              <source media="(prefers-reduced-motion: reduce)" srcset="../assets/img/mascot-static.png" width="512" height="512">
+              <img class="hero-mascot" src="../assets/img/mascot.svg" data-static="../assets/img/mascot-static.png" width="560" height="560" alt="TunTun the project pet, a storage bucket holding three colorful object cubes" fetchpriority="high">
+            </picture>
+          </div>
+        </div>
+      </section>
+
+      <div class="wrap">
+        <div class="proof-strip" data-reveal>
+          <div><strong>3 crates</strong><span>oss-server · xl-s3 · xl-store</span></div>
+          <div><strong>EC 8+4</strong><span>Multi-drive sharding, quorum writes and read-time repair</span></div>
+          <div><strong>3 voters</strong><span>A/B data sites + C control witness</span></div>
+          <div><strong>v1.34.1 crates.io release metadata</strong><span>2026-12-28 · metadata for three crates · docs and site synced</span></div>
+        </div>
+      </div>
+
+      <section class="section" id="intro">
+        <div class="wrap intro-grid">
+          <div class="intro-copy" data-reveal>
+            <h2>About the project</h2>
+            <p class="intro-lede">TunTun (oss) is an object store we raised ourselves: written in Rust 2024, S3-compatible, grown from a single drive all the way to cross-site strong consistency.</p>
+            <p>It is not a thin shell that merely stores files; the storage kernel, erasure coding, multi-drive quorum, multi-site replication, control plane and security all live in the same codebase. You can run a single process for local backups, or configure 3 voters and a witness to keep the control plane working through site failures.</p>
+            <p>The project started from single-drive slicing and moved in turn through availability, distributed storage, operations and IAM, security, data flow, multi-site and the control plane, reaching sync buckets and Raft strong consistency. The 2026-10-23 capability-boundary cleanup filled in S3 protocol details, full-chain TLS, control-plane jobs/inventory/tiering/access points and rolling upgrades; the 2026-10-24 v1.15.0 hardened AP/accounts, TLS/CMK, tier streaming and multi-site replication, and v1.16.0 added WebIdentity, cross-node MPU, OSSCTL2, Batch preemption and M8 leader gating to the backlog, while v1.17.0 advanced the account MVP, DP-0 data-plane handshake, M7 reconciliation and M8 run-state fencing; the 2026-10-25 v1.18.0 slimmed the README and updated the English README and site with no functional changes; the 2026-10-26 v1.19.0 completed the Wave1 foundation: DP-1 data-plane mixed-version gating, capability levels 1..3 and OSSCTL3, tenant and M8 run-state snapshots, maintenance mode and shrink read-only planning; the 2026-10-27 v1.20.0 fixed Wave2 gaps: hot rotation of mesh gRPC inbound TLS material, account write paths moved to Raft, shrink topology v4 with offline apply/verify/commit/rollback, plus a real rolling e2e; the 2026-10-28 v1.20.1 added account soft-byte-quota warnings, a real-process 4→3 shrink loopback e2e, and fixed the Cargo.lock in the v1.20.0 source archive; the same day's v1.21.0 added console consistent reads, account admin UI, tier archive/direct-read summary binding and the AP endpoint registry, and fixed spurious 404s on membership operations caused by lagging Raft followers; the 2026-10-29 v1.21.1 synced docs and site; the same day's v1.22.0 fixed bucket quota concurrency and follower permission false 403s, and added tier-audit and upgrade/migration scripts; the 2026-10-30 v1.23.0 brought jobs/job_tasks and Restore admission rows into Raft replication (feature level 4) and fixed job retry jitter; the same day's v1.24.0 brought the three inventory tables and the lifecycle cursor into replication (feature level 5); the 2026-10-31 v1.25.0 delivered full-object GET streaming, listing key cache, parallel shard writes, async auditing and feature level 6 job retention; the same day's v1.26.0 delivered feature level 7 restore post-state/scheduling-lease replication, account hard quotas and the normalized worker, and filled in streaming batch reads and replication filtering; the same day's v1.27.0 delivered feature level 8 hard-quota configuration/dynamic VPC endpoint commands, bounded cross-version MPU fallback, Level C Ext capability negotiation, AP attested-proxy, Raft snapshot chunking and log compaction/segmentation, plus stop-write blue-green preflight and single-node→cluster tooling; the 2026-11-01 v1.28.0 hardened the Raft log format marker and old-range compaction, M8 follower restore fencing, AP direct mTLS/AWS PrivateLink API identity, offline full CMK→legacy migration, Level C read-only drain and JWT multi-key rotation, and delivered feature level 9 opt-in replicated usage ledger (strict hard quota), plus real v1.26.0 blue-green, MPU drain and single-node→cluster e2e; the 2026-11-01 v1.28.1 was a patch release: CI installs protoc, minimal quota fixture fixed, AWS endpoint tests and mixed-MPU scripts tightened, historical plan docs trimmed; v1.28.2 fixed the bucket-quota concurrency test fixture exposed by its CI; v1.28.3 fixed the error mapping for OLAP transform streaming input over-limit (400 instead of 500); v1.28.4 only stabilized tests (wait for asynchronous cache reload) with no functional changes; v1.28.5 hardened performance and CI: DeleteObjects request-level authorization preload, batched concurrent object/version listing and peer fan-out, concurrent health probes, replication/audit indexes, aether ingest rate limiting, sync streaming tee, plus CI build cache and release scripts; no API/config/wire/data-format changes; the 2026-11-03 v1.29.0 delivered phase one of control-plane database removal: the xl-store system namespace .oss.sys, control object CAS/monotonic fencing/persistent lock tokens/commit certificates and quorum reads, vpc_endpoints migrated to the ControlStore/ControlTxn seam, SQLite still the default backend, no external behavior changes; the 2026-11-05 v1.30.0 continued control-plane database removal: read/write, snapshots and bucket-deletion cascades for access points/OLAP, lifecycle/inventory/tier, buckets/bucket_policies/event_configs/replication_rules migrated to the ControlStore/ControlTxn seam, and added a cluster legacy control object re-authentication tool (read-only ReadControlRaw, canonical grouping, fenced marking, CLI dry-run/apply), while fixing a SQLite UPSERT trigger false positive on policy overwrite writes. The 2026-11-06 v1.31.0 delivered the object control-store backend (opt-in): node-local COW B+trees for 27 control tables, single-root CAS and per-drive majority quorum, file Raft log/metadata/snapshot and witness, site LWW apply/ship/pairing over the seam, a local account usage cache, 100k-row snapshot import in 8.3s. v1.32.0 removed SQLite and the object control root became the only backend: root <code>control/state/root</code> CAS commits, content-addressed nodes/large values stored under <code>.oss.sys/control/state/</code>, local operational state under <code>.oss.sys/local/</code>, Raft files under <code>&lt;raft.db_path&gt;.d/</code>; <code>[cluster]</code>/<code>[stretch]</code> and <code>database_url</code> removed. Cutover requires stopping all nodes and running <code>control-migrate</code> with the archived v1.31.0 binary; after the first new write there is no reverse writer. v1.32.0's default config still selected the removed SQLite backend, so installs without <code>[server].control_backend</code> panicked at startup; v1.32.1 attaches the object control root unconditionally and rejects an explicit sqlite. v1.34.0 fixed console full-replace pages and the encryption modal inadvertently clearing, the upload panel, logout cache, error display, accessibility and deep links; hardened multi-drive commit boundaries, directory fsync, MPU staging, concurrent UploadPart and long-key 400s; changed SSE-C to a per-object DEK wrapped by the client key (reads legacy records, ≤v1.33 cannot decode new records); and marked cluster-shrink/rebalance as retired. v1.34.1 added crates.io publish metadata and workspace path-dependency version anchors, and synced crates.io installation docs and the site. Every stage has acceptance records and corresponding docs; currently runnable e2e tests are under <code>tests/</code> (S3, M8, no-db, Kafka).</p>
+            <p>It suits people who want to understand how an object store works inside, and teams that need a self-hostable, auditable S3-compatible service they can keep modifying. The code is open, and the boundaries are written down clearly: what it can do and what it cannot are all in the README and changelog.</p>
+          </div>
+          <aside class="project-facts" data-reveal aria-label="Project facts">
+            <h3>Project facts</h3>
+            <dl>
+              <div><dt>Chinese name</dt><dd>TunTun</dd></div>
+              <div><dt>English name</dt><dd>oss</dd></div>
+              <div><dt>Project pet</dt><dd>TunTun</dd></div>
+              <div><dt>External protocol</dt><dd>S3 compatible</dd></div>
+              <div><dt>Implementation language</dt><dd>Rust 2024</dd></div>
+              <div><dt>License</dt><dd>Apache-2.0</dd></div>
+              <div><dt>Current version</dt><dd>v1.34.1 (latest release)</dd></div>
+              <div><dt>Latest release</dt><dd>v1.34.1 crates.io release metadata and docs sync (2026-12-28)</dd></div>
+              <div><dt>Deployment forms</dt><dd>Single drive / multi-drive EC / multi-site / 3-voter Raft · full-chain TLS</dd></div>
+              <div><dt>Source</dt><dd><a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">github.com/erikwang2013/oss</a></dd></div>
+              <div><dt>crates.io</dt><dd><a href="https://crates.io/crates/oss-server" target="_blank" rel="noopener">oss-server</a> · <a href="https://crates.io/crates/xl-s3" target="_blank" rel="noopener">xl-s3</a> · <a href="https://crates.io/crates/xl-store" target="_blank" rel="noopener">xl-store</a></dd></div>
+            </dl>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section" id="features">
+        <div class="wrap">
+          <div class="section-head" data-reveal>
+            <h2>One object store,<br>with all the essentials.</h2>
+            <p>From a single local drive to a cross-site control plane, oss builds common S3 capabilities into one data path instead of stitching together external components.</p>
+          </div>
+          <div class="bento">
+            <article class="bento-card dark span-7" data-reveal>
+              <h3>S3 protocol, connect your existing tools</h3>
+              <p>aws-cli, rclone and S3 SDKs use standard SigV4. Large files automatically use multipart, with support for UploadPartCopy, ListMultipartUploads, partNumber, v1 listing and HEAD Range; the browser can also do chunked uploads with resume.</p>
+              <div class="chip-row"><span>v1 list</span><span>MPU</span><span>partNumber</span><span>Range</span></div>
+              <pre class="mini-code"><code>aws --endpoint-url http://127.0.0.1:9000 s3 ls
+aws s3 cp ./backup.tar s3://backup/</code></pre>
+            </article>
+            <article class="bento-card tint span-5" data-reveal>
+              <h3>EC 8+4, survive a lost drive</h3>
+              <p>Each drive holds a full namespace replica, and shards are written by quorum. Pull a drive and the data stays readable and repairable; startup and periodic tasks clean up debris.</p>
+              <div class="ec-grid" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i>
+                <i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="ec-legend"><span>8 data</span><span>4 parity</span></div>
+            </article>
+            <article class="bento-card mesh span-4" data-reveal>
+              <h3>Multi-drive and self-healing</h3>
+              <p>Multi-drive sharding, quorum reads and writes, read repair, heal and scrub — a failed drive recovers without a restart.</p>
+              <div class="chip-row"><span>quorum</span><span>slots</span><span>heal</span><span>scrub</span></div>
+            </article>
+            <article class="bento-card span-4" data-reveal>
+              <h3>Security and locking</h3>
+              <p>SSE-S3 / SSE-KMS / SSE-C, object lock and retention, anonymous bucket policies, STS temporary credentials, SK encrypted at rest, and full-chain TLS for listeners, inter-node traffic and outbound connections; permissions span admin to bucket owner and three levels of read/write/delete.</p>
+              <div class="chip-row"><span>SSE</span><span>SSE-C</span><span>TLS</span><span>retention</span><span>STS</span><span>anonymous</span></div>
+            </article>
+            <article class="bento-card span-4" data-reveal>
+              <h3>Data in motion</h3>
+              <p>Event notifications connect to Kafka (SASL/SSL), S3 Select handles queries, and bucket and multi-site replication ship versions to the other side; read access also emits ObjectAccessed events.</p>
+              <button class="image-zoom" type="button" data-image="../assets/img/m6-dataflow.svg" data-title="Data flow" aria-label="Zoom in on the data flow architecture diagram">
+                <img src="../assets/img/m6-dataflow.svg" width="560" height="360" alt="Data flow architecture diagram including event notifications, S3 Select and bucket replication" decoding="async">
+              </button>
+            </article>
+            <article class="bento-card span-8" data-reveal>
+              <h3>Multi-site and a strongly consistent control plane</h3>
+              <p>Sync buckets write and delete remote-first, multi-site data plane, 3-voter Raft control plane (<code>[site]</code> + <code>[raft]</code>), witness, 11-table snapshots and force recovery; the control plane supports rolling-upgrade windows while the data plane is still non-rolling. Since v1.32.0 the static <code>[cluster]</code>/<code>[stretch]</code> topology is removed. The diagram shows the multi-site replication topology; the strongly consistent control plane layers Raft and witness on top.</p>
+              <button class="image-zoom" type="button" data-image="../assets/img/m7-sites.svg" data-title="Multi-site replication" aria-label="Zoom in on the multi-site replication architecture diagram">
+                <img src="../assets/img/m7-sites.svg" width="720" height="360" alt="Multi-site replication diagram showing control-plane and object-plane replication between two single-node sites A/B" decoding="async">
+              </button>
+            </article>
+            <article class="bento-card span-4" data-reveal>
+              <h3>Console and jobs</h3>
+              <p>Access points (including -s3alias / DeleteObjects / SourceIp), Object Lambda and Batch (WASM), Inventory (Parquet/Hive), tiering (local cold drive / remote GC) and full lifecycle Filter, plus a React console where you can see cluster status.</p>
+              <button class="image-zoom" type="button" data-image="../assets/img/m8-control-plane.svg" data-title="Console and jobs" aria-label="Zoom in on the control-plane architecture diagram">
+                <img src="../assets/img/m8-control-plane.svg" width="560" height="360" alt="Control-plane architecture diagram including access points, jobs, inventory and restore" decoding="async">
+              </button>
+            </article>
+            <article class="bento-card span-8" data-reveal>
+              <h3>Object control root, SQLite removed in v1.32</h3>
+              <p>v1.31.0 already stored 27 control tables in node-local COW B+trees with single-root CAS commits, per-drive majority quorum and startup flock; Raft uses file log/metadata/snapshot and a metadata-only witness. Since v1.32.0 the object control root is the only backend: content-addressed <code>.oss.sys/control/state/{node,blob}/</code>, local operational state in <code>.oss.sys/local/</code>, and file Raft under <code>&lt;raft.db_path&gt;.d/</code>; <code>sqlx</code>/SQLite, <code>migrations/</code>, <code>[cluster]</code>/<code>[stretch]</code> and <code>database_url</code> are removed. Upgrading is a one-off one-way cutover that stops all nodes: use the archived <code>oss-server-v1.31.0-linux-x86_64</code> (sha256 <code>fc2ea96fd0eb1777724da7b9ad07b4ad6520da7373bc9780099d8a211560b1ae</code>) to run <code>control-migrate --dry-run</code> then <code>--apply</code>; after the first new write you can only move forward. A 100k-row snapshot imports in 8.3s (previously timed out) and exports in 1.5s; control writes on a release build measured p99 9.2ms with one writer and median p99 12.7ms with 8 writer threads at about 1.4k ops/s (SSD); loaded mechanical drives show >20ms tail spikes, so no any-load claim is made. v1.32.1 fixed the startup panic caused by v1.32.0's default config selecting the removed SQLite backend.</p>
+              <div class="chip-row"><span>object control</span><span>no SQLite</span><span>one-way cutover</span><span>file Raft</span><span>site seam</span><span>v1-32-1</span></div>
+            </article>
+            <article class="bento-card tint span-4" data-reveal>
+              <h3>Four gates before release</h3>
+              <p>fmt and clippy <code>-D warnings</code> with 0 warnings; library tests, full S3 e2e, E2E_LONG, M8 and M9 grouped verification; an independent security review gates on zero Critical/High findings.</p>
+              <div class="chip-row"><span>fmt</span><span>clippy</span><span>e2e</span><span>security</span></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="iterations">
+        <div class="wrap">
+          <div class="section-head" data-reveal>
+            <h2>From a single drive to strong consistency.</h2>
+            <p>Every milestone moves forward with runnable tests and docs. TunTun wasn't written in one go — it grew up fed by round after round of acceptance.</p>
+          </div>
+          <div class="iteration">
+            <article class="iteration-row" data-reveal>
+              <span class="iteration-tag">Kernel &amp; distribution</span>
+              <div>
+                <h3>Storage kernel and distributed foundation</h3>
+                <p>Single-drive direct storage, Multipart, Range GET, multi-drive EC 8+4, quorum reads/writes and chaos cases.</p>
+              </div>
+              <img class="iteration-pet" src="../assets/img/pet/knock.svg" data-static="../assets/img/pet/static/knock.png" width="360" height="400" alt="" decoding="async">
+            </article>
+            <article class="iteration-row" data-reveal>
+              <span class="iteration-tag">Operations &amp; security</span>
+              <div>
+                <h3>Operations, IAM and security</h3>
+                <p>Versioning, lifecycle, bucket policies, auditing, heal/scrub, multiple sets, SSE, object lock and STS.</p>
+              </div>
+              <img class="iteration-pet" src="../assets/img/pet/cute.svg" data-static="../assets/img/pet/static/cute.png" width="360" height="400" alt="" decoding="async">
+            </article>
+            <article class="iteration-row" data-reveal>
+              <span class="iteration-tag">Data flow &amp; multi-site</span>
+              <div>
+                <h3>Data flow and multi-site</h3>
+                <p>Event notifications + Kafka, S3 Select, bucket replication, site pairs, LWW control-plane changelog, snapshot shipping and object outbox.</p>
+              </div>
+              <img class="iteration-pet" src="../assets/img/pet/joy.svg" data-static="../assets/img/pet/static/joy.png" width="360" height="400" alt="" decoding="async">
+            </article>
+            <article class="iteration-row" data-reveal>
+              <span class="iteration-tag">Control plane &amp; strong consistency</span>
+              <div>
+                <h3>Control plane and strong consistency</h3>
+                <p>Access points, Object Lambda, Batch, Inventory, tiered Restore, sync buckets, stretch 2×6, 3-voter Raft and witness.</p>
+              </div>
+              <img class="iteration-pet" src="../assets/img/pet/spoiled.svg" data-static="../assets/img/pet/static/spoiled.png" width="360" height="400" alt="" decoding="async">
+            </article>
+            <article class="iteration-row" data-reveal>
+              <span class="iteration-tag">2026-10</span>
+              <div>
+                <h3>Capability boundaries closed</h3>
+                <p>Filled in S3 protocol details, full-chain TLS, control-plane jobs/inventory/tiering/access points and rolling upgrades; four gates, full e2e and security review closed out.</p>
+              </div>
+              <img class="iteration-pet" src="../assets/img/pet/smile.svg" data-static="../assets/img/pet/static/smile.png" width="360" height="400" alt="" decoding="async">
+            </article>
+            <article class="iteration-row" data-reveal>
+              <span class="iteration-tag">2026-10-24</span>
+              <div>
+                <h3>v1.15 hardening close-out</h3>
+                <p>AP/accounts, TLS/CMK, tier streaming, multi-site replication, Select Parquet, cross-account Inventory and lifecycle gating; four strong-consistency groups, control-plane soak, full S3 e2e and Web 9/9 re-run.</p>
+              </div>
+              <img class="iteration-pet" src="../assets/img/pet/joy.svg" data-static="../assets/img/pet/static/joy.png" width="360" height="400" alt="" decoding="async">
+            </article>
+            <article class="iteration-row" data-reveal>
+              <span class="iteration-tag">2026-10-24</span>
+              <div>
+                <h3>v1.16 backlog round two</h3>
+                <p>WebIdentity, BZIP2, CMK delete/rewrap, cross-node MPU, OSSCTL2/LC-0, remote M6 token, Batch preemption/cross-account, M8 leader gating, tier sweep/reservation; E2E_LONG, M8 tier/repl, four M9 groups and security review closed out.</p>
+              </div>
+              <img class="iteration-pet" src="../assets/img/pet/cute.svg" data-static="../assets/img/pet/static/cute.png" width="360" height="400" alt="" decoding="async">
+            </article>
+          </div>
+          <p style="margin-top:24px"><a class="btn btn-ghost" href="changelog.html">View full changelog</a></p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap split">
+          <div class="split-visual" data-reveal>
+            <button class="image-zoom" type="button" data-image="../assets/img/architecture.svg" data-title="oss system architecture" aria-label="Zoom in on the oss system architecture diagram">
+              <img src="../assets/img/architecture.svg" width="900" height="600" alt="oss architecture diagram showing one-way dependencies among the three crates" decoding="async">
+            </button>
+          </div>
+          <div data-reveal>
+            <h2>Three crates, one one-way dependency.</h2>
+            <p>The storage kernel depends on no framework, the S3 adapter only translates protocol, and the server puts the console, S3 and inter-node communication into one axum Router.</p>
+            <ul class="feature-list">
+              <li><span><strong>xl-store</strong>: commit protocol, xl.meta, EC, drive layout and locks.</span></li>
+              <li><span><strong>xl-s3</strong>: s3s trait implementation, SigV4, SSE, object lock and access point routing.</span></li>
+              <li><span><strong>oss-server</strong>: console API, uploads, job engine, Raft and S3 fallback.</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="install">
+        <div class="wrap">
+          <div class="section-head" data-reveal>
+            <h2>Up and running in two commands.</h2>
+            <p>Docker is the fastest path. To modify code or debug a single node, build from source. Both create the data directory and admin automatically.</p>
+          </div>
+          <div class="install-grid">
+            <ol class="steps" data-reveal>
+              <li><strong>Prepare the environment</strong>Docker and Compose, or Rust 1.89 and protoc.</li>
+              <li><strong>Start the service</strong>Docker maps 9000 and 8080 by default; source mode defaults to 9000.</li>
+              <li><strong>Log in to the console</strong>The first start generates an admin password; log in and create an access key.</li>
+              <li><strong>Connect S3</strong>Fill the endpoint, AK and SK into aws-cli or rclone.</li>
+            </ol>
+            <div class="code-switch" data-reveal>
+              <div class="tabs" data-tabs role="tablist" aria-label="Installation method">
+                <button class="tab" type="button" role="tab" aria-selected="true" aria-controls="install-docker">Docker</button>
+                <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="install-source">Source</button>
+              </div>
+              <div class="tab-panel code-card" id="install-docker">
+                <div class="code-head"><span>docker-compose.yml</span><button class="copy-btn" type="button" data-copy="#code-docker">Copy</button></div>
+                <pre><code id="code-docker">git clone https://github.com/erikwang2013/oss.git
+cd oss
+docker compose up -d --build
+
+# Read the admin password after first start
+cat docker/secrets/generated.env
+
+# S3: http://127.0.0.1:9000
+# Console: http://127.0.0.1:8080</code></pre>
+              </div>
+              <div class="tab-panel code-card" id="install-source" hidden>
+                <div class="code-head"><span>source build</span><button class="copy-btn" type="button" data-copy="#code-source">Copy</button></div>
+                <pre><code id="code-source"># Requires Rust 1.89+ and protoc
+git clone https://github.com/erikwang2013/oss.git
+cd oss
+cargo build --release -p oss-server
+
+OSS_ADMIN_USER=admin \
+OSS_ADMIN_PASSWORD='change-me-please' \
+./target/release/oss-server serve
+
+# Console
+cd web && npm ci && npm run dev</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="usage">
+        <div class="wrap split reverse">
+          <div data-reveal>
+            <h2>Use the S3 tools you already know.</h2>
+            <p>Point the endpoint at oss and let aws-cli do the rest. Creating buckets, uploading, listing and deleting are all standard S3 operations.</p>
+            <ul class="feature-list">
+              <li><span>Large files automatically use multipart, with Range GET and resume support.</span></li>
+              <li><span>Versioning, lifecycle, bucket policies and object lock are enabled per bucket.</span></li>
+              <li><span>Sync bucket writes go to the remote first; if the remote is unreachable they return 503 instead of silently degrading.</span></li>
+            </ul>
+            <p style="margin-top:22px"><a class="btn btn-primary" href="usage.html">Open usage docs</a></p>
+          </div>
+          <div class="code-card" data-reveal>
+            <div class="code-head"><span>aws-cli</span><button class="copy-btn" type="button" data-copy="#code-usage">Copy</button></div>
+            <pre><code id="code-usage">export AWS_ACCESS_KEY_ID=...
+export AWS_SECRET_ACCESS_KEY=...
+export AWS_DEFAULT_REGION=us-east-1
+
+aws --endpoint-url http://127.0.0.1:9000 s3 mb s3://backup
+aws --endpoint-url http://127.0.0.1:9000 s3 cp ./data.tar s3://backup/
+aws --endpoint-url http://127.0.0.1:9000 s3 ls s3://backup/
+aws --endpoint-url http://127.0.0.1:9000 s3 rm s3://backup/data.tar</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="releases">
+        <div class="wrap">
+          <div class="section-head" data-reveal>
+            <h2>Recent releases.</h2>
+            <p>Every released version has a corresponding tag, Release and acceptance record. The full history is on the changelog page.</p>
+          </div>
+          <div class="release-list">
+            <article class="release-row" data-reveal>
+              <time datetime="2026-12-28">2026-12-28</time>
+              <div><strong>v1.34.1</strong><p>Release metadata and docs patch: all three crates add crates.io description/repository/homepage/keywords, workspace xl-store/xl-s3 path dependencies carry version anchors, release.sh verifies both in sync; README, install page and site add crates.io install instructions, cutover runbook link points to the dev branch. No API/data-format changes.</p></div>
+              <a href="changelog.html#v1-34-1">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-12-27">2026-12-27</time>
+              <div><strong>v1.34.0</strong><p>Hardening release: console full-replace pages/encryption modal load gating, upload panel and failure reset, cache clearing on logout, error display/accessibility/deep links; multi-drive 0-flip returns QuorumUnmet, directory fsync, MPU staging protection, concurrent UploadPart serialization, long keys return 400; SSE-C switches to a per-object DEK (reads stay compatible with legacy records); bucket policy null clears the policy; Docker adds vendor/.</p></div>
+              <a href="changelog.html#v1-34-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-08">2026-11-08</time>
+              <div><strong>v1.33.0</strong><p>Cleanup release: removes the unused xl-client/xl-proto (gRPC mesh) plus mesh TLS code and tests, reducing the workspace to three crates; deletes unreferenced expression assets and switches the font stack to open-source/system fonts. No API/data-format changes.</p></div>
+              <a href="changelog.html#v1-33-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-07">2026-11-07</time>
+              <div><strong>v1.32.4</strong><p>Console base image update: node 24-alpine build, nginx 1.30-alpine runtime, CI Node 24; workspace MSRV corrected to 1.96 to match s3s 0.17. No API/data-format changes.</p></div>
+              <a href="changelog.html#v1-32-4">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-07">2026-11-07</time>
+              <div><strong>v1.32.3</strong><p>Dependency updates and cleanup: Rust same-major upgrades including ecat 7.3 and jwt-rust 1.0.5, 37 web npm packages updated (audit 0), Actions v7; removes ~290 lines of unreachable dual-backend code, pre-H1 fixtures and stale cluster docker examples. No API/data-format changes.</p></div>
+              <a href="changelog.html#v1-32-3">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-07">2026-11-07</time>
+              <div><strong>v1.32.2</strong><p>Dependency security patch: vendor fixes remove protobuf 2.28, lru 0.7.8 and unmaintained instant; <code>cargo audit</code> exits 0; also fixes stale version and deleted-script references in the site/contributor docs. No API/data-format changes.</p></div>
+              <a href="changelog.html#v1-32-2">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-07">2026-11-07</time>
+              <div><strong>v1.32.1</strong><p>Fixes the startup panic caused by v1.32.0's default config still selecting the removed SQLite backend: the object control root is attached unconditionally, and an explicit <code>control_backend = "sqlite"</code> is rejected with migration guidance; cleans up frozen goldens and the no-db gate, and corrects the archived v1.31.0 binary sha256.</p></div>
+              <a href="changelog.html#v1-32-1">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-07">2026-11-07</time>
+              <div><strong>v1.32.0</strong><p>Removes SQLite and makes the object control root the only backend; root <code>control/state/root</code> CAS, content-addressed nodes/large values, local operational state and file Raft; deletes <code>sqlx</code>/SQLite, <code>migrations/</code>, <code>[cluster]</code>/<code>[stretch]</code> and <code>database_url</code>. Upgrading is a one-off one-way cutover that stops all nodes, using the archived v1.31.0 binary and sha256 verification; after the first new write there is no reverse writer.</p></div>
+              <a href="changelog.html#v1-32-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-06">2026-11-06</time>
+              <div><strong>v1.31.0</strong><p>Object control store root (opt-in): node-local COW B+trees for 27 control tables, single-root CAS, per-drive majority quorum; file Raft log/metadata/snapshot and witness; site LWW apply/ship/pairing over the seam; local account usage cache; 100k-row snapshot import in 8.3s, export in 1.5s. v1.32.0 removed SQLite and made it the only backend; v1.32.1 fixed startup with default config.</p></div>
+              <a href="changelog.html#v1-31-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-05">2026-11-05</time>
+              <div><strong>v1.30.0</strong><p>Full coverage of control-plane read/write seams: access points/OLAP, lifecycle/inventory/tier, buckets policies/events/replication migrated to ControlStore/ControlTxn, snapshots and bucket-deletion cascades on the same path; new cluster legacy control object re-authentication tool; fixed SQLite UPSERT trigger false positives on policy overwrite writes. SQLite remained the default backend, no API/config/wire/data-format changes.</p></div>
+              <a href="changelog.html#v1-30-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-03">2026-11-03</time>
+              <div><strong>v1.29.0</strong><p>Phase one of control-plane database removal: .oss.sys system namespace, control object CAS/monotonic fencing, persistent lock token, vpc_endpoints migrated to the ControlStore seam; SQLite remained the default backend, no API/config/wire/data-format changes.</p></div>
+              <a href="changelog.html#v1-29-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-01">2026-11-01</time>
+              <div><strong>v1.28.5</strong><p>Performance and CI hardening: DeleteObjects authorization preload, concurrent listing/peer fan-out, concurrent health probes, query indexes, aether rate limiting, sync streaming tee, plus CI cache and release scripts.</p></div>
+              <a href="changelog.html#v1-28-5">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-01">2026-11-01</time>
+              <div><strong>v1.28.4</strong><p>Patch release: test stabilization only, waiting for asynchronous AP/OLAP cache reload after apply; no functional, config or data-format changes.</p></div>
+              <a href="changelog.html#v1-28-4">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-01">2026-11-01</time>
+              <div><strong>v1.28.3</strong><p>Patch release: fixes OLAP transform streaming input over-limit returning 500 instead of 400 EntityTooLarge; also recognizes BodySizeLimitExceeded and LengthLimitError.</p></div>
+              <a href="changelog.html#v1-28-3">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-01">2026-11-01</time>
+              <div><strong>v1.28.2</strong><p>Patch release: fixes the bucket-quota concurrency test fixture exposed by v1.28.1 CI (reuse the actually succeeded bucket name under concurrency); no functional changes.</p></div>
+              <a href="changelog.html#v1-28-2">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-01">2026-11-01</time>
+              <div><strong>v1.28.1</strong><p>Patch release: CI installs protoc, minimal quota fixture compatible with a missing users table, AWS endpoint tests and mixed-MPU shell local variables tightened, historical plan/SDD docs trimmed; no functional changes.</p></div>
+              <a href="changelog.html#v1-28-1">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-11-01">2026-11-01</time>
+              <div><strong>v1.28.0</strong><p>Upgrade-safety release: Raft log format marker/old-range compaction, M8 restore fencing, AP mTLS/AWS API, offline CMK→legacy migration, feature 9 strict hard quota ledger, read-only drain, JWT rotation and real upgrade e2e.</p></div>
+              <a href="changelog.html#v1-28-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-31">2026-10-31</time>
+              <div><strong>v1.27.0</strong><p>Distributed storage release: feature 8 hard quota/VPC endpoint commands, bounded cross-version MPU fallback, Ext capability negotiation, AP attested-proxy, Raft log compaction/segmentation and stop-write blue-green preflight.</p></div>
+              <a href="changelog.html#v1-27-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-31">2026-10-31</time>
+              <div><strong>v1.25.0</strong><p>Hardening release: full-object GET streaming, listing key cache, parallel shard writes, async audit queue, feature 6 JobPurge retention, and authorization/DoS audit fixes merged.</p></div>
+              <a href="changelog.html#v1-25-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-30">2026-10-30</time>
+              <div><strong>v1.24.0</strong><p>Feature release: M8-2 inventory three tables and lifecycle cursor Raft replication (feature 5), independent activation guard, bucket-deletion cascade.</p></div>
+              <a href="changelog.html#v1-24-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-30">2026-10-30</time>
+              <div><strong>v1.23.0</strong><p>Feature release: M8-2 jobs/Restore admission rows Raft replication (feature 4), retry jitter fix, LC-4 and 4-node re-ingest e2e.</p></div>
+              <a href="changelog.html#v1-23-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-29">2026-10-29</time>
+              <div><strong>v1.22.0</strong><p>Feature release: bucket quota concurrency, follower permission catch-up, tier-audit, upgrade preflight and single-node→cluster re-ingest.</p></div>
+              <a href="changelog.html#v1-22-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-29">2026-10-29</time>
+              <div><strong>v1.21.1</strong><p>Docs patch: sync docs and site, clean up references to the deleted legacy compatibility line; no code changes.</p></div>
+              <a href="changelog.html#v1-21-1">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-28">2026-10-28</time>
+              <div><strong>v1.21.0</strong><p>Feature release: console consistent reads, account admin UI, tier summary binding, AP endpoint registry; fixes spurious 404s from lagging Raft followers.</p></div>
+              <a href="changelog.html#v1-21-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-28">2026-10-28</time>
+              <div><strong>v1.20.1</strong><p>Patch: account soft-byte-quota warning, real-process 4→3 shrink e2e, fixes Cargo.lock in the v1.20.0 source archive.</p></div>
+              <a href="changelog.html#v1-20-1">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-27">2026-10-27</time>
+              <div><strong>v1.20.0</strong><p>Wave2 fixes: mesh inbound TLS hot rotation, Raft account commands, shrink topology v4 with offline apply/verify/commit/rollback, real rolling e2e.</p></div>
+              <a href="changelog.html#v1-20-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-26">2026-10-26</time>
+              <div><strong>v1.19.0</strong><p>Wave1 foundation: DP-1 mixed-version gating, capability levels 1..3/OSSCTL3, tenant and M8 run-state snapshots, maintenance mode and shrink read-only planning.</p></div>
+              <a href="changelog.html#v1-19-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-25">2026-10-25</time>
+              <div><strong>v1.18.0</strong><p>Docs slimming: README drops progress/acceptance/plans, English README updated; no functional or API changes.</p></div>
+              <a href="changelog.html#v1-18-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-24">2026-10-24</time>
+              <div><strong>v1.17.0</strong><p>Architecture slice: account MVP, AP cross-account, DP-0 data-plane handshake, M7 reconciliation, M8 run-state fencing, CMK operations and WebIdentity hardening.</p></div>
+              <a href="changelog.html#v1-17-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-24">2026-10-24</time>
+              <div><strong>v1.16.0</strong><p>Backlog round two: WebIdentity, BZIP2, CMK delete/rewrap, cross-node MPU, OSSCTL2, Batch preemption/cross-account, M8 leader gating.</p></div>
+              <a href="changelog.html#v1-16-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-24">2026-10-24</time>
+              <div><strong>v1.15.0</strong><p>Hardening close-out: AP anonymous/account, TLS hot reload and CMK, tier streaming, multi-site version replication, Select Parquet, cross-account Inventory.</p></div>
+              <a href="changelog.html#v1-15-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-23">2026-10-23</time>
+              <div><strong>v1.14.0</strong><p>Capability boundaries closed: S3 protocol completion, full-chain TLS, control-plane boundaries and rolling upgrades.</p></div>
+              <a href="changelog.html#v1-14-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-22">2026-10-22</time>
+              <div><strong>v1.13.1</strong><p>Disaster-recovery baseline snapshot, Raft RPC target verification, stretch pairing mirror comparison, cutover field-level conflict.</p></div>
+              <a href="changelog.html#v1-13-1">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-22">2026-10-22</time>
+              <div><strong>v1.13.0</strong><p>Sync strong consistency: sync buckets, stretch 2×6, 3-voter Raft control plane and witness.</p></div>
+              <a href="changelog.html#v1-13-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-20">2026-10-20</time>
+              <div><strong>v1.12.0</strong><p>Control plane: access points, Object Lambda, Batch, Inventory, tiered Restore and console.</p></div>
+              <a href="changelog.html#v1-12-0">View</a>
+            </article>
+            <article class="release-row" data-reveal>
+              <time datetime="2026-10-18">2026-10-18</time>
+              <div><strong>v1.11.0</strong><p>Multi-site async replication: site pairs, changelog snapshot shipping and object outbox.</p></div>
+              <a href="changelog.html#v1-11-0">View</a>
+            </article>
+          </div>
+          <p style="margin-top:24px"><a class="btn btn-ghost" href="changelog.html">Full changelog</a></p>
+        </div>
+      </section>
+
+      <section class="section" id="api">
+        <div class="wrap ecosystem">
+          <div data-reveal>
+            <h2>Standard S3 API, connect your existing tools.</h2>
+            <p>oss speaks S3 externally, so connect directly with aws-cli, rclone or any S3 SDK — no proprietary client required.</p>
+            <ul class="feature-list">
+              <li><span><a href="api.html">API docs</a>: endpoints, authentication, minimal requests and protocol boundaries.</span></li>
+              <li><span><a href="https://github.com/erikwang2013/oss#readme" target="_blank" rel="noopener">oss README</a>: installation, configuration, full S3 operations and ops commands (synced with releases).</span></li>
+              <li><span>Supports SigV4, Multipart Upload, Range, versioning, lifecycle, bucket policies, object lock, event notifications, Select, replication and access points.</span></li>
+            </ul>
+          </div>
+          <div class="eco-list" data-reveal>
+            <div class="eco-row"><b>aws-cli</b><span>Official CLI, connects directly with path-style addressing</span><span>Compatible</span></div>
+            <div class="eco-row"><b>rclone</b><span>Sync, mount and resumable transfers</span><span>Compatible</span></div>
+            <div class="eco-row"><b>SDK</b><span>Any S3 SDK (SigV4)</span><span>Compatible</span></div>
+            <div class="eco-row"><b>Console</b><span>Browser console for chunked uploads and management</span><a href="usage.html">Docs</a></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="download">
+        <div class="wrap">
+          <div class="download-band" data-reveal>
+            <div>
+              <h2>Download v1.34.1</h2>
+              <p>The Release provides source archives and the archived binary <a href="https://github.com/erikwang2013/oss/releases/download/v1.31.0/oss-server-v1.31.0-linux-x86_64"><code>oss-server-v1.31.0-linux-x86_64</code></a> used for the v1.32.0 cutover (sha256 <code>fc2ea96fd0eb1777724da7b9ad07b4ad6520da7373bc9780099d8a211560b1ae</code>); see the <a href="https://github.com/erikwang2013/oss/blob/dev/docs/superpowers/runbooks/2026-11-05-object-control-cutover.md">runbook</a> for cutover steps. For regular deployments we still recommend Docker Compose, building from source per the install docs, or installing from crates.io (<code>cargo install oss-server --locked</code>).</p>
+            </div>
+            <div class="download-actions">
+              <a class="btn btn-primary btn-lg" href="https://github.com/erikwang2013/oss/releases/tag/v1.34.1" target="_blank" rel="noopener">Open Release</a>
+              <a class="btn btn-ghost btn-lg" href="https://github.com/erikwang2013/oss/archive/refs/tags/v1.34.1.tar.gz" target="_blank" rel="noopener">Source archive</a>
+              <a class="btn btn-ghost btn-lg" href="install.html">Install docs</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-tight" id="donate">
+        <div class="wrap">
+          <div class="section-head" data-reveal>
+            <h2>If TunTun has been useful to you.</h2>
+            <p>The project is maintained by one person. Scanning to tip doesn't unlock extra features, but it helps the next iteration arrive a little sooner.</p>
+          </div>
+          <div class="donate-grid" data-reveal>
+            <div class="qr-card">
+              <button type="button" data-qr="../assets/img/qr/weixinpay.png" data-title="WeChat Pay tip QR code" aria-label="Zoom in on the WeChat Pay tip QR code">
+                <img src="../assets/img/qr/weixinpay.png" width="386" height="423" alt="WeChat Pay tip QR code" loading="lazy" decoding="async">
+              </button>
+              <div>
+                <h3>WeChat Pay</h3>
+                <p>Click the QR code to enlarge</p>
+              </div>
+            </div>
+            <div class="qr-card">
+              <button type="button" data-qr="../assets/img/qr/alipay.png" data-title="Alipay tip QR code" aria-label="Zoom in on the Alipay tip QR code">
+                <img src="../assets/img/qr/alipay.png" width="412" height="450" alt="Alipay tip QR code" loading="lazy" decoding="async">
+              </button>
+              <div>
+                <h3>Alipay</h3>
+                <p>Click the QR code to enlarge</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div class="footer-brand">
+          <img src="../assets/img/pet/smile.svg" data-static="../assets/img/pet/static/smile.png" width="360" height="400" alt="" decoding="async">
+          <p>TunTun (oss): an S3-compatible distributed object store written in Rust. It swallows objects into the bucket and keeps consistency safe.</p>
+          <p class="footer-meta">Apache-2.0 · Rust 2024 · v1.34.1</p>
+        </div>
+        <div class="footer-links">
+          <h2>Docs</h2>
+          <a href="install.html">Install</a>
+          <a href="usage.html">Usage</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="api.html">API docs</a>
+        </div>
+        <div class="footer-links">
+          <h2>Project</h2>
+          <a href="https://github.com/erikwang2013/oss" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/erikwang2013/oss/releases" target="_blank" rel="noopener">Releases</a>
+          <a href="https://github.com/erikwang2013/oss/issues" target="_blank" rel="noopener">Issues</a>
+          <a href="https://erik.xyz" target="_blank" rel="noopener">Erik</a>
+        </div>
+      </div>
+      <div class="wrap footer-legal">
+        <div class="footer-info" id="busuanzi">
+          <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+          <span id="busuanzi_container_site_pv">Total site visits <b id="busuanzi_value_site_pv">0</b> 👀</span>
+          <span class="dot">·</span>
+          <span id="busuanzi_container_site_uv">Visitors <b id="busuanzi_value_site_uv">0</b> 🧑‍🚀</span>
+        </div>
+        <div class="legal-links">
+          <a href="https://beian.miit.gov.cn" target="_blank" rel="noopener">粤ICP备2020136226号-10</a>
+          <span>·</span>
+          <a href="https://erik.xyz" target="_blank" rel="noopener">Erik</a>
+          <span>·</span>
+          <span>© <span data-year>2026</span> oss</span>
+        </div>
+      </div>
+    </footer>
+
+    <button class="to-top" id="to-top" type="button" aria-label="Back to top" hidden>
+      <img src="../assets/img/mascot.svg" data-static="../assets/img/mascot-static.png" width="560" height="560" alt="" decoding="async">
+    </button>
+
+    <dialog id="qr-dialog" aria-labelledby="qr-title">
+      <div class="dialog-head">
+        <h2 id="qr-title">Tip QR code</h2>
+        <button class="dialog-close" type="button" data-close-dialog>Close</button>
+      </div>
+      <img id="qr-large" src="../assets/img/qr/weixinpay.png" width="386" height="423" alt="Tip QR code">
+      <p class="dialog-hint">Scan to buy TunTun a drink — thanks for the support.</p>
+    </dialog>
+
+    <dialog id="image-dialog" aria-labelledby="image-title">
+      <div class="dialog-head">
+        <h2 id="image-title">Architecture diagram</h2>
+        <div class="dialog-tools">
+          <button class="zoom-btn" type="button" data-zoom-out aria-label="Zoom out">−</button>
+          <button class="zoom-btn" type="button" data-zoom-reset aria-label="Fit to window">Fit</button>
+          <button class="zoom-btn" type="button" data-zoom-in aria-label="Zoom in">+</button>
+          <button class="dialog-close" type="button" data-close-image>Close</button>
+        </div>
+      </div>
+      <div class="image-stage" data-image-stage>
+        <img id="image-large" src="../assets/img/architecture.svg" alt="Architecture diagram">
+      </div>
+      <p class="dialog-hint">Scroll/pinch to zoom, drag to pan, double-click to toggle fit/2×; click the background or press Esc to close.</p>
+    </dialog>
+
+    <script src="../assets/js/site.js" defer></script>
+    <script src="../assets/js/search.js" defer></script>
+    <script type="module" src="../assets/js/hero.js"></script>
+  </body>
+</html>

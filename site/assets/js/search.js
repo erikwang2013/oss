@@ -5,12 +5,15 @@
 (() => {
   "use strict";
 
+  const EN = (document.documentElement.lang || "").toLowerCase().startsWith("en");
+  const t = (zh, en) => (EN ? en : zh);
+
   const PAGES = [
-    { url: "index.html", label: "首页" },
-    { url: "install.html", label: "安装" },
-    { url: "usage.html", label: "使用" },
+    { url: "index.html", label: t("首页", "Home") },
+    { url: "install.html", label: t("安装", "Install") },
+    { url: "usage.html", label: t("使用", "Usage") },
     { url: "api.html", label: "API" },
-    { url: "changelog.html", label: "版本日志" },
+    { url: "changelog.html", label: t("版本日志", "Changelog") },
   ];
   const MAX_RESULTS = 12;
 
@@ -132,8 +135,8 @@
     const terms = norm(query).split(" ").filter(Boolean);
     const list = panel.querySelector(".search-results");
     if (!terms.length) {
-      list.replaceChildren(empty("输入关键词搜索文档、配置与 API。"));
-      meta.textContent = "支持中文与英文关键词；多个词用空格分隔。";
+      list.replaceChildren(empty(t("输入关键词搜索文档、配置与 API。", "Type keywords to search docs, config and API.")));
+      meta.textContent = t("支持中文与英文关键词；多个词用空格分隔。", "Supports Chinese and English keywords; separate words with spaces.");
       results = [];
       active = -1;
       return;
@@ -146,11 +149,11 @@
     active = results.length ? 0 : -1;
     list.replaceChildren();
     if (!results.length) {
-      list.append(empty("没有找到匹配内容，试试更短的关键词。"));
-      meta.textContent = "0 条结果";
+      list.append(empty(t("没有找到匹配内容，试试更短的关键词。", "No matches — try shorter keywords.")));
+      meta.textContent = t("0 条结果", "0 results");
       return;
     }
-    meta.textContent = `${results.length} 条结果`;
+    meta.textContent = EN ? `${results.length} results` : `${results.length} 条结果`;
     results.forEach((r, i) => {
       const a = document.createElement("a");
       a.className = `search-result${i === active ? " is-active" : ""}`;
@@ -198,19 +201,19 @@
     toggle.setAttribute("aria-expanded", "true");
     input.value = "";
     render("");
-    meta.textContent = "正在加载索引…";
+    meta.textContent = t("正在加载索引…", "Loading index…");
     loadIndex()
       .then(() => {
-        meta.textContent = "支持中文与英文关键词；多个词用空格分隔。";
+        meta.textContent = t("支持中文与英文关键词；多个词用空格分隔。", "Supports Chinese and English keywords; separate words with spaces.");
         if (input.value.trim()) render(input.value);
         input.focus();
       })
       .catch((err) => {
         console.error("site search index failed", err);
         meta.textContent = location.protocol === "file:"
-          ? "搜索需要 HTTP 访问（本地预览请用 python -m http.server）。"
-          : "搜索索引加载失败，请刷新重试。";
-        panel.querySelector(".search-results").replaceChildren(empty("索引不可用。"));
+          ? t("搜索需要 HTTP 访问（本地预览请用 python -m http.server）。", "Search needs HTTP (use python -m http.server for local preview).")
+          : t("搜索索引加载失败，请刷新重试。", "Failed to load the search index — refresh and retry.");
+        panel.querySelector(".search-results").replaceChildren(empty(t("索引不可用。", "Index unavailable.")));
       });
     input.focus();
   }
@@ -234,12 +237,12 @@
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "search-toggle";
-  toggle.setAttribute("aria-label", "搜索站点");
+  toggle.setAttribute("aria-label", t("搜索站点", "Search site"));
   toggle.setAttribute("aria-expanded", "false");
   toggle.setAttribute("aria-controls", "site-search");
   toggle.innerHTML =
     '<span class="search-toggle-icon" aria-hidden="true">⌕</span>' +
-    '<span class="search-toggle-label">搜索</span><kbd>⌘K</kbd>';
+    `<span class="search-toggle-label">${t("搜索", "Search")}</span><kbd>⌘K</kbd>`;
   const menu = actions.querySelector(".menu-toggle");
   actions.insertBefore(toggle, menu || null);
 
@@ -251,12 +254,12 @@
     '<div class="search-backdrop" data-search-close></div>' +
     '<div class="search-panel" role="dialog" aria-modal="true" aria-labelledby="site-search-title">' +
     '<div class="search-bar"><span class="search-icon" aria-hidden="true">⌕</span>' +
-    '<h2 class="sr-only" id="site-search-title">搜索站点</h2>' +
-    '<input id="site-search-input" type="search" placeholder="搜索文档、配置、API…" autocomplete="off" spellcheck="false" aria-label="搜索站点">' +
-    '<button class="search-close" type="button" aria-label="关闭搜索" data-search-close>Esc</button></div>' +
-    '<div class="search-meta"><span class="search-count">输入关键词开始搜索</span><span class="search-hint">↑↓ 选择 · Enter 打开</span></div>' +
-    '<div class="search-results" role="listbox" aria-label="搜索结果"></div>' +
-    '<div class="search-footer">搜索范围：首页 · 安装 · 使用 · API · 版本日志</div></div>';
+    `<h2 class="sr-only" id="site-search-title">${t("搜索站点", "Search site")}</h2>` +
+    `<input id="site-search-input" type="search" placeholder="${t("搜索文档、配置、API…", "Search docs, config, API…")}" autocomplete="off" spellcheck="false" aria-label="${t("搜索站点", "Search site")}">` +
+    `<button class="search-close" type="button" aria-label="${t("关闭搜索", "Close search")}" data-search-close>Esc</button></div>` +
+    `<div class="search-meta"><span class="search-count">${t("输入关键词开始搜索", "Type to search")}</span><span class="search-hint">${t("↑↓ 选择 · Enter 打开", "↑↓ select · Enter open")}</span></div>` +
+    `<div class="search-results" role="listbox" aria-label="${t("搜索结果", "Search results")}"></div>` +
+    `<div class="search-footer">${t("搜索范围：首页 · 安装 · 使用 · API · 版本日志", "Scope: Home · Install · Usage · API · Changelog")}</div></div>`;
   document.body.append(overlay);
 
   const panel = overlay.querySelector(".search-panel");
